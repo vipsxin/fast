@@ -1,12 +1,12 @@
 ======= fast 一键脚本 ========
 1. 更新系统和依赖包
 2.创建swap  (#自定义选择1G或者2G)
-2.UFW 防火墙 (安装/端口/启动)
-3.安装自定义 Fail2ban
-4.一键安装 s-singbox
-5.一键安装singbox-yg
-6.一键安装BT面板
-7.一键安装Caddy 
+3.UFW 防火墙 (安装/端口/启动)
+4.安装自定义 Fail2ban
+5.一键安装 s-singbox
+6.一键安装singbox-yg
+7.一键安装BT面板
+8.一键安装Caddy 
 u. 更新本脚本
 0. 退出
 
