@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# fast-script V2.5 - VPS 管理菜单
+# fast-script V2.6 - VPS 管理菜单
 # 优先支持 Debian 12 / Ubuntu；保留第三方宝塔安装入口（用户已验证）
 # 日志保留最近 7 天；旧日志自动清理。
 # 不启用 errexit：菜单中需要捕获第三方安装器/服务命令的失败状态
 set -Euo pipefail
 IFS=$'\n\t'
 
-VERSION="2.5"
+VERSION="2.6"
 MARK="fast-script-v2"
 RAW_URL="https://raw.githubusercontent.com/vipsxin/fast/main/install.sh"
 SHORTCUT="/usr/local/bin/fast"
@@ -23,9 +23,7 @@ SB_YG_URL="https://raw.githubusercontent.com/yonggekkk/sing-box-yg/main/sb.sh"
 BT_URL="https://install.baota.sbs/install/install_6.0.sh"
 CADDY_URL="https://raw.githubusercontent.com/vipsxin/caddy/main/install.sh"
 CFTUN_URL="https://raw.githubusercontent.com/vipsxin/CFTUN/main/install.sh"
-# 备用一键接口：可在这里填默认地址，也可在菜单中设置（菜单设置优先，更新脚本后仍保留）
-BACKUP_URL=""
-BACKUP_URL_FILE="/etc/fast/backup.url"
+IPFAMILY_URL="https://raw.githubusercontent.com/vipsxin/fast/main/ip-family.sh"
 
 LOG_DIR="/var/log/fast"
 LOG_FILE="$LOG_DIR/fast-$(date +%F).log"
@@ -963,22 +961,11 @@ install_cftun(){
   info "请先准备好 Tunnel Token 和域名"
   run_remote "$CFTUN_URL" "Cloudflare Tunnel 安装脚本" && ok "Cloudflare Tunnel 脚本执行结束" || err "Cloudflare Tunnel 安装脚本执行失败"
 }
-run_backup(){
-  local url="$BACKUP_URL"
-  [[ -s "$BACKUP_URL_FILE" ]] && url=$(head -n1 "$BACKUP_URL_FILE")
-  echo "当前备用地址：${url:-未设置}"
-  echo "1. 运行  2. 设置/更换地址  0. 返回"
-  ask "请选择： " || return
-  case "$REPLY" in
-    1) [[ -n "$url" ]] || { warn "请先设置地址"; return; }
-       run_remote "$url" "备用脚本" && ok "备用脚本执行结束" || err "备用脚本执行失败";;
-    2) ask "输入脚本地址（https://，回车取消）： " || return
-       [[ -n "$REPLY" ]] || return 0
-       [[ "$REPLY" =~ ^https://[^[:space:]]+$ ]] || { err "地址必须以 https:// 开头且不含空格"; return 1; }
-       mkdir -p "$(dirname "$BACKUP_URL_FILE")" && echo "$REPLY" > "$BACKUP_URL_FILE" && ok "已保存备用地址";;
-    0) return;;
-    *) err "无效选项";;
-  esac
+install_ipfamily(){
+  need_cmd systemctl python3 || return 1
+  has sing-box || { err "未检测到 sing-box，请先安装（菜单 6）"; return 1; }
+  # 忽略 SIGPIPE：切换时若 SSH 断开、日志 tee 退出，子脚本仍能完成重启或回滚
+  ( trap '' PIPE; run_remote "$IPFAMILY_URL" "IP 出口策略脚本" ) || err "IP 出口策略脚本执行失败"
 }
 
 main_menu(){
@@ -996,11 +983,11 @@ main_menu(){
     echo "5. 查看 Fail2ban 状态"
     echo "6. 安装 s-singbox"
     echo "7. 安装 sing-box-yg"
-    echo "8. 安装宝塔面板（保留第三方验证地址）"
+    echo "8. 安装宝塔bt面板"
     echo "9. 安装 Caddy"
     echo "10. 查看系统环境"
-    echo "11. 一键安装 Cloudflare Tunnel"
-    echo "12. 备用一键脚本"
+    echo "11. 安装 Cloudflare Tunnel"
+    echo "12. IPv4/IPv6 出口策略（sing-box）"
     echo "u. 更新 fast 脚本"
     echo "0. 退出"
     ask "请选择： " || exit 0
@@ -1016,7 +1003,7 @@ main_menu(){
       9) install_caddy; pause;;
       10) show_env; pause;;
       11) install_cftun; pause;;
-      12) run_backup; pause;;
+      12) install_ipfamily; pause;;
       u|U) update_script; pause;;
       0) exit 0;;
       *) err "无效选项"; sleep 1;;
