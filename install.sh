@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# fast-script V2.0 - VPS 管理菜单
+# fast-script V2.4.1 - VPS 管理菜单
 # 优先支持 Debian 12 / Ubuntu；保留第三方宝塔安装入口（用户已验证）
 # 日志保留最近 7 天；旧日志自动清理。
 # 不启用 errexit：菜单中需要捕获第三方安装器/服务命令的失败状态
 set -Euo pipefail
 IFS=$'\n\t'
 
-VERSION="2.0"
+VERSION="2.4.1"
 MARK="fast-script-v2"
 RAW_URL="https://raw.githubusercontent.com/vipsxin/fast/main/install.sh"
 SHORTCUT="/usr/local/bin/fast"
@@ -22,6 +22,10 @@ SB_YG_URL="https://raw.githubusercontent.com/yonggekkk/sing-box-yg/main/sb.sh"
 # 按用户要求保留已验证可用的第三方宝塔安装地址，不擅自替换
 BT_URL="https://install.baota.sbs/install/install_6.0.sh"
 CADDY_URL="https://raw.githubusercontent.com/vipsxin/caddy/main/install.sh"
+CFTUN_URL="https://raw.githubusercontent.com/vipsxin/CFTUN/main/install.sh"
+# 备用一键接口：可在这里填默认地址，也可在菜单中设置（菜单设置优先，更新脚本后仍保留）
+BACKUP_URL=""
+BACKUP_URL_FILE="/etc/fast/backup.url"
 
 LOG_DIR="/var/log/fast"
 LOG_FILE="$LOG_DIR/fast-$(date +%F).log"
@@ -213,11 +217,14 @@ create_swap(){
 
 # UFW
 ssh_ports(){
-  {
-    [[ -n "${SSH_CONNECTION:-}" ]] && awk '{print $4}' <<< "$SSH_CONNECTION"
+  local found
+  found=$({
     if has sshd; then sshd -T 2>/dev/null | awk '$1=="port"{print $2}'; fi
     ss -tlnpH 2>/dev/null | awk '/sshd|dropbear/ {n=split($4,a,":"); print a[n]}'
-  } | awk '/^[0-9]+$/ && $1>0 && $1<=65535' | sort -un
+  } | awk '/^[0-9]+$/ && $1>0 && $1<=65535' | sort -un)
+  # 检测不到时才用当前连接的端口
+  [[ -n "$found" ]] || found=$(awk '{print $4}' <<< "${SSH_CONNECTION:-}")
+  [[ -z "$found" ]] || echo "$found"
 }
 ufw_active(){ has ufw && LC_ALL=C ufw status 2>/dev/null | grep -q 'Status: active'; }
 need_ufw(){ has ufw || { err "UFW 尚未安装"; return 1; }; }
@@ -274,7 +281,7 @@ ufw_install(){
   fi
   ask "额外放行端口（空格分隔，例如 80/tcp 443/tcp 8443/tcp 49201:49206/tcp 49201:49206/udp；回车跳过）： " || true
   local extra=()
-  read -r -a extra <<< "${REPLY:-}"
+  IFS=' ' read -r -a extra <<< "${REPLY:-}"
   ((${#extra[@]}==0)) || allow_ports "${extra[@]}" || warn "部分端口规则添加失败"
   ok "UFW 已安装并配置规则，但尚未启用"
   warn "请确认云厂商安全组也已放行 SSH 端口，再执行启用"
@@ -288,7 +295,7 @@ ufw_show(){
 ufw_add(){
   need_ufw || return
   ask "输入端口规则（空格分隔）： " || return
-  local list=(); read -r -a list <<< "$REPLY"
+  local list=(); IFS=' ' read -r -a list <<< "$REPLY"
   ((${#list[@]})) && allow_ports "${list[@]}"
 }
 ufw_del(){
@@ -346,28 +353,122 @@ ufw_menu(){
 }
 
 # Fail2ban
+ask_value(){ # 变量名 提示 正则
+  local cur="${!1}"
+  while true; do
+    ask "$2 [$cur]： " || return 1
+    [[ -z "$REPLY" ]] && return 0
+    [[ "$REPLY" =~ $3 ]] && { printf -v "$1" '%s' "$REPLY"; return 0; }
+    err "格式错误"
+  done
+}
+
+# 严格验证 IPv4/IPv6/CIDR；拒绝空项和非 IP 字符串
+validate_ip_list(){
+  local value="${1:-}"
+  python3 - "$value" <<'PY'
+import ipaddress, sys
+value = sys.argv[1].strip()
+if not value:
+    raise SystemExit(0)
+for item in value.split():
+    try:
+        ipaddress.ip_network(item, strict=False)
+    except ValueError:
+        print(f"无效 IP/CIDR：{item}", file=sys.stderr)
+        raise SystemExit(1)
+    if ipaddress.ip_network(item, strict=False).prefixlen == 0:
+        print(f"不允许把全部地址加入白名单：{item}", file=sys.stderr)
+        raise SystemExit(1)
+PY
+}
+
+# Fail2ban 重启后 socket 需要几秒才可用，循环等待
+f2b_wait(){
+  local i
+  for i in {1..20}; do
+    fail2ban-client status sshd >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+# 只读取 OpenSSH 自身的生效端口；不混入 Dropbear 等其他 SSH 服务
+fail2ban_ssh_ports(){
+  local ports=""
+  if has sshd; then
+    ports=$(sshd -T 2>/dev/null | awk '$1=="port"{print $2}' |
+      awk '/^[0-9]+$/ && $1>0 && $1<=65535' | sort -un | paste -sd, -)
+  fi
+  if [[ -z "$ports" && -n "${SSH_CONNECTION:-}" ]]; then
+    ports=$(awk '{print $4}' <<< "$SSH_CONNECTION" |
+      awk '/^[0-9]+$/ && $1>0 && $1<=65535')
+  fi
+  printf '%s' "$ports"
+}
+
 install_fail2ban(){
+  local t='^[1-9][0-9]*[smhdw]?$'
+  local extra_ip="" myip="" was_active=0 was_enabled=0
+  local ports conf="/etc/fail2ban/jail.d/zz-fast.local"
+  local tmp="" backend="auto"
+
+  info "设置参数（回车使用默认值；时间如 10m、10h、30d）"
+  ask_value SSH_MAXRETRY "失败几次后封禁" '^[1-9][0-9]*$' || return
+  ask_value SSH_FINDTIME "统计时间窗口" "$t" || return
+  ask_value SSH_BANTIME "首次封禁时长" "$t" || return
+  ask_value SSH_BANTIME_MAX "最长封禁时长" "$t" || return
+
+  ask "额外白名单 IP/CIDR（空格分隔，支持 IPv4/IPv6，回车跳过）： " || return
+  extra_ip="$REPLY"
+  if has python3; then validate_ip_list "$extra_ip" || { err "白名单验证失败，未做任何修改"; return 1; }; fi
+  if [[ -n "${SSH_CONNECTION:-}" ]]; then
+    myip=$(awk '{print $1}' <<< "$SSH_CONNECTION")
+    if [[ -n "$myip" ]] && confirm "将当前连接来源 IP $myip 加入白名单？"; then
+      :
+    else
+      myip=""
+    fi
+  fi
+
+  systemctl is-active --quiet fail2ban && was_active=1
+  systemctl is-enabled --quiet fail2ban 2>/dev/null && was_enabled=1
+
   info "安装 Fail2ban..."
   if [[ $PM == apt ]]; then
     apt-get update && pkg_install fail2ban python3-systemd || return 1
   else
-    if [[ $OS_ID != fedora ]]; then pkg_install epel-release || warn "EPEL 安装失败"; fi
+    if [[ $OS_ID != fedora ]]; then
+      pkg_install epel-release || warn "EPEL 安装失败，继续尝试安装 Fail2ban"
+    fi
     pkg_install fail2ban || return 1
   fi
-  need_cmd fail2ban-client systemctl || return 1
-  local ports conf="/etc/fail2ban/jail.d/zz-fast.local" myip=""
-  ports=$(ssh_ports | paste -sd, -)
+  need_cmd fail2ban-client systemctl python3 || return 1
+  validate_ip_list "$extra_ip" || { err "白名单 IP/CIDR 验证失败，未修改配置"; return 1; }
+  if [[ -n "$myip" ]]; then
+    validate_ip_list "$myip" || { err "当前连接 IP 无法验证"; return 1; }
+  fi
+
+  ports=$(fail2ban_ssh_ports)
   if [[ -z "$ports" ]]; then
-    warn "未检测到 SSH 监听端口，将使用 ssh 服务名"
+    warn "无法可靠识别 OpenSSH 端口，将使用 ssh 服务别名"
     ports="ssh"
   fi
-  if [[ -n "${SSH_CONNECTION:-}" ]]; then
-    myip=$(awk '{print $1}' <<< "$SSH_CONNECTION")
-    if ! confirm "将当前连接来源 IP $myip 加入白名单？"; then myip=""; fi
-  fi
-  mkdir -p /etc/fail2ban/jail.d
+
+  mkdir -p /etc/fail2ban/jail.d || return 1
   backup_file "$conf"
-  cat > "$conf" <<EOF
+
+  # 只有 journald 和 Python systemd 绑定均可用时才选择 systemd 后端
+  if has journalctl && systemctl is-active --quiet systemd-journald 2>/dev/null &&
+     python3 -c 'from systemd import journal' >/dev/null 2>&1; then
+    backend="systemd"
+  else
+    backend="auto"
+  fi
+
+  # 先生成临时文件，再用 mv 原子替换；验证/启动失败时按快照恢复
+  tmp=$(mktemp /etc/fail2ban/jail.d/.zz-fast.XXXXXX) || return 1
+  cat > "$tmp" <<EOF
 # Managed by $MARK
 [DEFAULT]
 bantime = $SSH_BANTIME
@@ -376,34 +477,387 @@ maxretry = $SSH_MAXRETRY
 bantime.increment = true
 bantime.factor = $SSH_BANTIME_FACTOR
 bantime.maxtime = $SSH_BANTIME_MAX
-bantime.rndtime = 10m
-ignoreip = 127.0.0.1/8 ::1 ${myip}
+ignoreip = 127.0.0.1/8 ::1 ${myip} ${extra_ip}
 
 [sshd]
 enabled = true
 port = ${ports}
+backend = ${backend}
 EOF
-  if systemctl is-active --quiet systemd-journald 2>/dev/null && has journalctl; then
-    echo "backend = systemd" >> "$conf"
-  else
-    echo "backend = auto" >> "$conf"
-  fi
   if ufw_active; then
-    echo "banaction = ufw" >> "$conf"
+    printf '%s\n' 'banaction = ufw' >> "$tmp"
   fi
-  fail2ban-client -t || { err "Fail2ban 配置检查失败：$conf"; return 1; }
-  systemctl enable fail2ban || return 1
-  systemctl restart fail2ban || return 1
-  sleep 2
-  fail2ban-client status sshd || { err "SSH Jail 未正常运行；查看 journalctl -u fail2ban"; return 1; }
+  chmod 600 "$tmp"
+
+  snap_begin "自定义 Fail2ban" || { rm -f "$tmp"; return 1; }
+  snap_file "$conf" && snap_file "$F2B_DB_CONF" || { rm -f "$tmp"; return 1; }
+  # 开机自启和运行状态分别还原
+  if [[ $was_enabled -eq 1 ]]; then snap_cmd reload systemctl enable fail2ban
+  else snap_cmd reload systemctl disable fail2ban
+  fi
+  if [[ $was_active -eq 1 ]]; then snap_cmd reload systemctl restart fail2ban
+  else snap_cmd reload systemctl stop fail2ban
+  fi
+  snap_finish
+
+  # dbpurgeage 是服务端全局设置，只能放在 fail2ban.d，写在 jail 里不生效
+  mkdir -p /etc/fail2ban/fail2ban.d &&
+    printf '# Managed by %s\n[Definition]\ndbpurgeage = 90d\n' "$MARK" > "$F2B_DB_CONF" &&
+    mv -f "$tmp" "$conf" || { rm -f "$tmp"; err "写入 Fail2ban 配置失败"; run_restore; return 1; }
+
+  if ! fail2ban-client -t || ! systemctl enable fail2ban ||
+     ! systemctl restart fail2ban || ! f2b_wait; then
+    err "Fail2ban 未正常运行，正在恢复旧配置；查看 journalctl -u fail2ban"
+    run_restore
+    return 1
+  fi
+  fail2ban-client status sshd
+
   ok "Fail2ban 已启动：失败 ${SSH_MAXRETRY} 次 / ${SSH_FINDTIME}，初始封禁 ${SSH_BANTIME}，最高 ${SSH_BANTIME_MAX}"
+  info "SSH 端口：$ports；日志后端：$backend；封禁历史保留：90天"
   ufw_active || warn "UFW 当前未启用；Fail2ban 将使用系统默认封禁动作"
 }
 fail2ban_status(){
   has fail2ban-client || { err "Fail2ban 未安装"; return; }
-  fail2ban-client status
+  echo "========== Fail2ban 状态 =========="
+  fail2ban-client status || true
   fail2ban-client status sshd 2>/dev/null || true
+  echo
   systemctl status fail2ban --no-pager -l 2>/dev/null | tail -20 || true
+  echo
+  info "最近 Fail2ban 日志："
+  journalctl -u fail2ban -n 30 --no-pager 2>/dev/null || true
+}
+
+# ====== 回滚快照（只保留最近一次设定） ======
+SNAP="$BACKUP_DIR/last-change"
+SSHD_MAIN="/etc/ssh/sshd_config"
+SSHD_DIR="/etc/ssh/sshd_config.d"
+F2B_CONF="/etc/fail2ban/jail.d/zz-fast.local"
+F2B_DB_CONF="/etc/fail2ban/fail2ban.d/zz-fast.local"
+
+snap_begin(){
+  rm -rf "$SNAP"; mkdir -p "$SNAP/files" || return 1
+  : > "$SNAP/before.sh"; : > "$SNAP/files.sh"; : > "$SNAP/reload.sh"; : > "$SNAP/after.sh"
+  echo "$1（$(date '+%F %T')）" > "$SNAP/label"
+  SNAP_N=0
+}
+snap_file(){
+  if [[ -e "$1" ]]; then
+    SNAP_N=$((SNAP_N+1))
+    cp -a "$1" "$SNAP/files/$SNAP_N" || return 1
+    printf 'cp -a -- %q %q\n' "$SNAP/files/$SNAP_N" "$1" >> "$SNAP/files.sh"
+  else
+    printf 'rm -f -- %q\n' "$1" >> "$SNAP/files.sh"
+  fi
+}
+snap_cmd(){ # 用法：snap_cmd before|reload|after 命令...
+  local f="$SNAP/$1.sh"; shift
+  { printf '%q ' "$@"; echo; } >> "$f"
+}
+snap_finish(){
+  {
+    echo '#!/usr/bin/env bash'
+    echo 'export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+    cat "$SNAP/before.sh" "$SNAP/files.sh" "$SNAP/reload.sh" "$SNAP/after.sh"
+    printf 'touch %q\n' "$SNAP/restored"
+  } > "$SNAP/restore.sh"
+}
+run_restore(){
+  if bash "$SNAP/restore.sh"; then ok "已回滚"; else err "回滚出错，请检查：$SNAP/restore.sh"; return 1; fi
+}
+# 超时自动回滚：即使 SSH 断线也会执行
+arm_rollback(){
+  disarm_rollback
+  if has systemd-run; then
+    systemd-run --unit=fast-rollback --on-active=5min --timer-property=AccuracySec=1s \
+      bash "$SNAP/restore.sh" >/dev/null 2>&1 || return 1
+  else
+    need_cmd setsid || return 1
+    setsid bash -c 'sleep 300; bash "$0"' "$SNAP/restore.sh" >/dev/null 2>&1 &
+    echo $! > "$SNAP/timer.pid"
+  fi
+  info "已启动保护：5 分钟内未确认将自动回滚"
+}
+disarm_rollback(){
+  systemctl stop fast-rollback.timer >/dev/null 2>&1 || true
+  systemctl reset-failed fast-rollback.service >/dev/null 2>&1 || true
+  if [[ -f "$SNAP/timer.pid" ]]; then
+    kill -- "-$(cat "$SNAP/timer.pid")" 2>/dev/null || true
+    rm -f "$SNAP/timer.pid"
+  fi
+}
+# 返回 0 = 用户确认保留；否则已回滚
+keep_or_rollback(){
+  warn "请保持本窗口不要关闭，另开一个新窗口测试登录。"
+  ask "新窗口登录成功后输入 ok 保留（其他输入立即回滚）： " || REPLY=""
+  disarm_rollback
+  if [[ -f "$SNAP/restored" ]]; then
+    warn "已超过 5 分钟，设置已自动回滚"; return 1
+  fi
+  [[ "$REPLY" == [Oo][Kk] ]] && return 0
+  run_restore; return 1
+}
+rollback_last(){
+  [[ -f "$SNAP/restore.sh" ]] || { warn "没有可回滚的记录"; return; }
+  [[ -f "$SNAP/restored" ]] && { warn "上次设定已经回滚过了"; return; }
+  info "上次设定：$(cat "$SNAP/label")"
+  warn "只回滚这一次修改；已安装的软件和改过的登录密码不会还原。"
+  confirm "确认回滚？" || return
+  disarm_rollback
+  run_restore
+}
+
+# ====== SSH 公共函数 ======
+ssh_unit(){ if systemctl cat ssh.service >/dev/null 2>&1; then echo ssh; else echo sshd; fi; }
+ssh_ready(){
+  need_cmd sshd systemctl ss || return 1
+  [[ -f "$SSHD_MAIN" ]] || { err "找不到 $SSHD_MAIN"; return 1; }
+  mkdir -p /run/sshd
+  sshd -t || { err "当前 SSH 配置本身有错误，请先修复"; return 1; }
+}
+sshd_value(){ sshd -T 2>/dev/null | awk -v k="$1" '$1==k{print $2}'; }
+sshd_ports_now(){ sshd_value port | sort -un | paste -sd' ' -; }
+listening(){ ss -tlnH | awk -v p=":$1" '$4 ~ p"$"{f=1} END{exit !f}'; }
+ensure_include(){
+  mkdir -p "$SSHD_DIR"
+  grep -qiE '^[[:space:]]*Include[[:space:]]+(/etc/ssh/)?sshd_config\.d/' "$SSHD_MAIN" ||
+    sed -i "1i Include $SSHD_DIR/*.conf" "$SSHD_MAIN"
+}
+
+# ====== 更改 SSH 端口 ======
+set_ssh_ports(){ # 参数：要监听的全部端口
+  local conf="$SSHD_DIR/00-fast-port.conf" f p want
+  ensure_include
+  for f in "$SSHD_MAIN" "$SSHD_DIR"/*.conf; do
+    [[ -f "$f" && "$f" != "$conf" ]] || continue
+    sed -i -E 's/^([[:space:]]*[Pp][Oo][Rr][Tt][[:space:]=]+[0-9]+)/#fast-disabled# \1/' "$f"
+  done
+  { echo "# Managed by $MARK"; for p in "$@"; do echo "Port $p"; done; } > "$conf"
+  sshd -t || return 1
+  want=$(printf '%s\n' "$@" | sort -un | paste -sd' ' -)
+  [[ "$(sshd_ports_now)" == "$want" ]] || { err "生效端口与预期不符：$(sshd_ports_now)"; return 1; }
+  # Ubuntu 的 ssh.socket 会接管端口，切换为常规 ssh 服务
+  if systemctl is-active --quiet ssh.socket || systemctl is-enabled --quiet ssh.socket 2>/dev/null; then
+    systemctl disable --now ssh.socket || return 1
+    rm -f /etc/systemd/system/ssh.service.d/00-socket.conf
+  fi
+  systemctl daemon-reload
+  systemctl enable "$(ssh_unit)" >/dev/null 2>&1 || true
+  systemctl restart "$(ssh_unit)" || return 1
+  sleep 2
+  for p in "$@"; do listening "$p" || { err "端口 $p 没有监听"; return 1; }; done
+}
+open_new_port(){ # 放行防火墙 / SELinux，并记录撤销命令
+  local new="$1"
+  if has ufw; then
+    if ! ufw show added 2>/dev/null | grep -qE "^ufw allow ${new}(/tcp)?( |$)"; then
+      snap_cmd after ufw delete allow "$new/tcp"
+    fi
+    ufw allow "$new/tcp" || return 1
+  fi
+  if has firewall-cmd && systemctl is-active --quiet firewalld; then
+    if ! firewall-cmd --permanent --query-port="$new/tcp" >/dev/null 2>&1; then
+      snap_cmd after firewall-cmd --permanent --remove-port="$new/tcp"
+      snap_cmd after firewall-cmd --reload
+    fi
+    firewall-cmd --permanent --add-port="$new/tcp" && firewall-cmd --reload || return 1
+  fi
+  if has getenforce && [[ $(getenforce) != Disabled ]]; then
+    has semanage || pkg_install policycoreutils-python-utils || return 1
+    if semanage port -a -t ssh_port_t -p tcp "$new" 2>/dev/null; then
+      snap_cmd after semanage port -d -t ssh_port_t -p tcp "$new"
+    else
+      semanage port -m -t ssh_port_t -p tcp "$new" || return 1
+    fi
+  fi
+}
+change_ssh_port(){
+  ssh_ready || return 1
+  local old new p f
+  old=$(sshd_ports_now)
+  info "当前 SSH 端口：$old"
+  ask "输入新端口（建议 10000-65535，回车取消）： " || return
+  new="$REPLY"
+  [[ -n "$new" ]] || return 0
+  [[ "$new" =~ ^[1-9][0-9]{0,4}$ ]] && (( new <= 65535 )) || { err "端口无效"; return 1; }
+  [[ " $old " != *" $new "* ]] || { err "与当前端口相同"; return 1; }
+  ! listening "$new" || { err "端口 $new 已被占用"; return 1; }
+  if grep -qiE '^[[:space:]]*ListenAddress[[:space:]]+(\[[^]]+\]|[^:[:space:]]+):[0-9]+' "$SSHD_MAIN" "$SSHD_DIR"/*.conf 2>/dev/null; then
+    err "ListenAddress 中写死了端口，请手动修改后再试"; return 1
+  fi
+  warn "请先在云厂商安全组放行 TCP $new（NAT VPS 还要确认端口映射）。"
+  confirm "已经放行，继续？" || return 0
+
+  snap_begin "更改 SSH 端口 $old -> $new" || return 1
+  for f in "$SSHD_MAIN" "$SSHD_DIR"/*.conf "$SSHD_DIR/00-fast-port.conf" \
+           /etc/systemd/system/ssh.service.d/00-socket.conf "$F2B_CONF"; do
+    [[ -f "$f" || "$f" == "$SSHD_DIR/00-fast-port.conf" ]] && snap_file "$f"
+  done
+  snap_cmd reload mkdir -p /run/sshd
+  snap_cmd reload systemctl daemon-reload
+  if systemctl is-active --quiet ssh.socket; then
+    snap_cmd reload systemctl disable --now "$(ssh_unit)"
+    snap_cmd reload systemctl enable --now ssh.socket
+  else
+    snap_cmd reload systemctl restart "$(ssh_unit)"
+  fi
+  snap_cmd reload systemctl try-restart fail2ban
+
+  local olds=()
+  IFS=' ' read -r -a olds <<< "$old"
+  if has ufw; then
+    for p in "${olds[@]}"; do snap_cmd before ufw allow "$p/tcp"; done
+  fi
+  open_new_port "$new" || { err "放行新端口失败"; snap_finish; run_restore; return 1; }
+  snap_finish
+  arm_rollback || { err "无法启动自动回滚保护，取消修改"; run_restore; return 1; }
+
+  # 第一步：新旧端口同时监听
+  set_ssh_ports "${olds[@]}" "$new" || { disarm_rollback; run_restore; return 1; }
+  ok "新旧端口已同时监听"
+  info "测试命令：ssh -p $new 用户名@服务器IP"
+  keep_or_rollback || return 1
+
+  # 第二步：关闭旧端口
+  set_ssh_ports "$new" || { run_restore; return 1; }
+  if [[ -f "$F2B_CONF" ]]; then
+    backup_file "$F2B_CONF"
+    if grep -qE '^[[:space:]]*port[[:space:]]*=' "$F2B_CONF"; then
+      sed -i -E "s/^[[:space:]]*port[[:space:]]*=.*/port = $new/" "$F2B_CONF"
+    elif grep -qiE '^[[:space:]]*\[sshd\][[:space:]]*$' "$F2B_CONF"; then
+      # 已有 [sshd] 段时，在该段内插入 port，避免重复 section
+      awk -v port="$new" '
+        BEGIN { in_sshd=0; added=0 }
+        /^[[:space:]]*\[/ {
+          if (in_sshd && !added) { print "port = " port; added=1 }
+          in_sshd = (tolower($0) ~ /^[[:space:]]*\[sshd\][[:space:]]*$/)
+        }
+        { print }
+        END { if (in_sshd && !added) print "port = " port }
+      ' "$F2B_CONF" > "${F2B_CONF}.tmp" &&
+        install -m 600 "${F2B_CONF}.tmp" "$F2B_CONF" &&
+        rm -f "${F2B_CONF}.tmp" || { rm -f "${F2B_CONF}.tmp"; return 1; }
+    else
+      printf '\n[sshd]\nport = %s\n' "$new" >> "$F2B_CONF"
+    fi
+    # Fail2ban 原本没运行或已卸载时，只改配置，不因此回滚 SSH
+    if has fail2ban-client && systemctl is-active --quiet fail2ban; then
+      if fail2ban-client -t && systemctl restart fail2ban && f2b_wait; then
+        ok "Fail2ban 已同步 SSH 新端口：$new"
+      else
+        err "Fail2ban 新端口同步失败，正在回滚 SSH 端口与相关配置"
+        run_restore
+        return 1
+      fi
+    else
+      warn "Fail2ban 未运行，仅更新了配置文件"
+    fi
+  fi
+  ok "SSH 端口已改为 $new"
+  if has ufw && confirm "删除旧端口（$old）的 UFW 放行规则？"; then
+    for p in "${olds[@]}"; do
+      ufw delete allow "$p/tcp" >/dev/null 2>&1 || true
+      ufw delete allow "$p" >/dev/null 2>&1 || true
+    done
+    ufw status numbered
+  fi
+}
+
+# ====== SSH 登录方式 ======
+ssh_auth(){
+  ssh_ready || return 1
+  echo "1. 仅密钥登录（禁用密码，推荐）"
+  echo "2. 密码登录（密钥仍可用）"
+  echo "0. 取消"
+  ask "请选择： " || return
+  local mode="$REPLY" user home group keyfile tmp key="" want
+  [[ "$mode" == 1 || "$mode" == 2 ]] || return 0
+  ask "登录用户名 [root]： " || return
+  user="${REPLY:-root}"
+  id "$user" >/dev/null 2>&1 || { err "用户不存在"; return 1; }
+  home=$(getent passwd "$user" | cut -d: -f6)
+  group=$(id -gn "$user")
+  keyfile="$home/.ssh/authorized_keys"
+
+  if [[ "$mode" == 1 ]]; then
+    info "在你自己的电脑上生成密钥：ssh-keygen -t ed25519"
+    info "然后复制 .pub 文件里的整行内容（不要粘贴私钥）"
+    ask "粘贴公钥（已添加过可直接回车）： " || return
+    key="${REPLY%$'\r'}"
+    if [[ -n "$key" ]]; then
+      tmp=$(mktemp) || return 1
+      echo "$key" > "$tmp"
+      if ! ssh-keygen -l -f "$tmp" >/dev/null 2>&1; then rm -f "$tmp"; err "公钥格式错误"; return 1; fi
+      rm -f "$tmp"
+    elif ! ssh-keygen -l -f "$keyfile" >/dev/null 2>&1; then
+      err "$user 还没有可用公钥，不能禁用密码"; return 1
+    fi
+  fi
+
+  snap_begin "SSH 登录方式（$([[ $mode == 1 ]] && echo 仅密钥 || echo 密码)，用户 $user）" || return 1
+  snap_file "$SSHD_MAIN"
+  snap_file "$SSHD_DIR/00-fast-auth.conf"
+  [[ -n "$key" ]] && snap_file "$keyfile"
+  snap_cmd reload mkdir -p /run/sshd
+  snap_cmd reload systemctl try-restart "$(ssh_unit)"
+  snap_finish
+
+  if [[ "$mode" == 2 ]] && confirm "现在为 $user 设置新密码？（密码无法回滚）"; then
+    passwd "$user" || { err "设置密码失败"; return 1; }
+  fi
+  arm_rollback || { err "无法启动自动回滚保护，取消修改"; return 1; }
+
+  if [[ -n "$key" ]]; then
+    install -d -m 700 -o "$user" -g "$group" "$home/.ssh"
+    touch "$keyfile"
+    if ! grep -qxF -- "$key" "$keyfile"; then
+      # 原文件末尾没有换行时先补一个，避免两把公钥粘在一行
+      [[ -s "$keyfile" && -n "$(tail -c1 "$keyfile")" ]] && echo >> "$keyfile"
+      echo "$key" >> "$keyfile"
+    fi
+    chown "$user:$group" "$keyfile"; chmod 600 "$keyfile"
+  fi
+
+  ensure_include
+  {
+    echo "# Managed by $MARK"
+    echo "PubkeyAuthentication yes"
+    if [[ "$mode" == 1 ]]; then
+      echo "PasswordAuthentication no"
+      echo "KbdInteractiveAuthentication no"
+      [[ "$user" == root ]] && echo "PermitRootLogin prohibit-password"
+    else
+      echo "PasswordAuthentication yes"
+      [[ "$user" == root ]] && echo "PermitRootLogin yes"
+    fi
+  } > "$SSHD_DIR/00-fast-auth.conf"
+  [[ "$mode" == 1 ]] && want=no || want=yes
+  if ! sshd -t || [[ "$(sshd_value passwordauthentication)" != "$want" ]] ||
+     ! systemctl try-restart "$(ssh_unit)"; then
+    err "配置未生效"; disarm_rollback; run_restore; return 1
+  fi
+  info "测试命令：ssh -p $(sshd_ports_now | awk '{print $1}') $user@服务器IP"
+  keep_or_rollback && ok "登录方式已更新"
+}
+
+f2b_menu(){
+  while true; do
+    clear
+    echo "====== Fail2ban 与 SSH 安全 ======"
+    echo "1. 安装自定义 Fail2ban"
+    echo "2. 更改 SSH 端口并测试"
+    echo "3. 选择 SSH 密码或密钥登录"
+    echo "4. 回滚上次设定"
+    echo "0. 返回"
+    ask "请选择： " || return
+    case "$REPLY" in
+      1) install_fail2ban;; 2) change_ssh_port;; 3) ssh_auth;;
+      4) rollback_last;; 0) return;;
+      *) err "无效选项";;
+    esac
+    pause
+  done
 }
 
 # 下载并执行远程脚本
@@ -450,6 +904,29 @@ install_caddy(){
   run_remote "$CADDY_URL" "Caddy 安装脚本" && ok "Caddy 安装脚本执行结束" || err "Caddy 安装脚本执行失败"
 }
 
+install_cftun(){
+  [[ $PM == apt ]] || { err "Cloudflare Tunnel 脚本仅支持 Debian/Ubuntu"; return 1; }
+  info "请先准备好 Tunnel Token 和域名"
+  run_remote "$CFTUN_URL" "Cloudflare Tunnel 安装脚本" && ok "Cloudflare Tunnel 脚本执行结束" || err "Cloudflare Tunnel 安装脚本执行失败"
+}
+run_backup(){
+  local url="$BACKUP_URL"
+  [[ -s "$BACKUP_URL_FILE" ]] && url=$(head -n1 "$BACKUP_URL_FILE")
+  echo "当前备用地址：${url:-未设置}"
+  echo "1. 运行  2. 设置/更换地址  0. 返回"
+  ask "请选择： " || return
+  case "$REPLY" in
+    1) [[ -n "$url" ]] || { warn "请先设置地址"; return; }
+       run_remote "$url" "备用脚本" && ok "备用脚本执行结束" || err "备用脚本执行失败";;
+    2) ask "输入脚本地址（https://，回车取消）： " || return
+       [[ -n "$REPLY" ]] || return 0
+       [[ "$REPLY" =~ ^https://[^[:space:]]+$ ]] || { err "地址必须以 https:// 开头且不含空格"; return 1; }
+       mkdir -p "$(dirname "$BACKUP_URL_FILE")" && echo "$REPLY" > "$BACKUP_URL_FILE" && ok "已保存备用地址";;
+    0) return;;
+    *) err "无效选项";;
+  esac
+}
+
 main_menu(){
   install_shortcut
   if [[ "${BASH_SOURCE[0]}" != "$SHORTCUT" ]]; then
@@ -461,13 +938,15 @@ main_menu(){
     echo "1. 更新系统和依赖"
     echo "2. 创建/重建 Swap"
     echo "3. UFW 防火墙管理"
-    echo "4. 安装/修复 Fail2ban"
+    echo "4. Fail2ban 与 SSH 安全"
     echo "5. 查看 Fail2ban 状态"
     echo "6. 安装 s-singbox"
     echo "7. 安装 sing-box-yg"
     echo "8. 安装宝塔面板（保留第三方验证地址）"
     echo "9. 安装 Caddy"
     echo "10. 查看系统环境"
+    echo "11. 一键安装 Cloudflare Tunnel"
+    echo "12. 备用一键脚本"
     echo "u. 更新 fast 脚本"
     echo "0. 退出"
     ask "请选择： " || exit 0
@@ -475,13 +954,15 @@ main_menu(){
       1) update_system; pause;;
       2) create_swap; pause;;
       3) ufw_menu;;
-      4) install_fail2ban; pause;;
+      4) f2b_menu;;
       5) fail2ban_status; pause;;
       6) install_singbox; pause;;
       7) install_sb_yg; pause;;
       8) install_bt; pause;;
       9) install_caddy; pause;;
       10) show_env; pause;;
+      11) install_cftun; pause;;
+      12) run_backup; pause;;
       u|U) update_script; pause;;
       0) exit 0;;
       *) err "无效选项"; sleep 1;;
