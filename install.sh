@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# fast-script V2.4.1 - VPS 管理菜单
+# fast-script V2.5 - VPS 管理菜单
 # 优先支持 Debian 12 / Ubuntu；保留第三方宝塔安装入口（用户已验证）
 # 日志保留最近 7 天；旧日志自动清理。
 # 不启用 errexit：菜单中需要捕获第三方安装器/服务命令的失败状态
 set -Euo pipefail
 IFS=$'\n\t'
 
-VERSION="2.4.1"
+VERSION="2.5"
 MARK="fast-script-v2"
 RAW_URL="https://raw.githubusercontent.com/vipsxin/fast/main/install.sh"
 SHORTCUT="/usr/local/bin/fast"
@@ -408,6 +408,7 @@ fail2ban_ssh_ports(){
 }
 
 install_fail2ban(){
+  auth_pending && return 1
   local t='^[1-9][0-9]*[smhdw]?$'
   local extra_ip="" myip="" was_active=0 was_enabled=0
   local ports conf="/etc/fail2ban/jail.d/zz-fast.local"
@@ -567,17 +568,18 @@ run_restore(){
   if bash "$SNAP/restore.sh"; then ok "已回滚"; else err "回滚出错，请检查：$SNAP/restore.sh"; return 1; fi
 }
 # 超时自动回滚：即使 SSH 断线也会执行
-arm_rollback(){
+arm_rollback(){ # 参数：分钟
+  local min="${1:-5}"
   disarm_rollback
   if has systemd-run; then
-    systemd-run --unit=fast-rollback --on-active=5min --timer-property=AccuracySec=1s \
+    systemd-run --unit=fast-rollback --on-active="${min}min" --timer-property=AccuracySec=1s \
       bash "$SNAP/restore.sh" >/dev/null 2>&1 || return 1
   else
     need_cmd setsid || return 1
-    setsid bash -c 'sleep 300; bash "$0"' "$SNAP/restore.sh" >/dev/null 2>&1 &
+    setsid bash -c 'sleep "$1"; bash "$0"' "$SNAP/restore.sh" "$((min*60))" >/dev/null 2>&1 &
     echo $! > "$SNAP/timer.pid"
   fi
-  info "已启动保护：5 分钟内未确认将自动回滚"
+  info "已启动保护（${min} 分钟）"
 }
 disarm_rollback(){
   systemctl stop fast-rollback.timer >/dev/null 2>&1 || true
@@ -587,25 +589,13 @@ disarm_rollback(){
     rm -f "$SNAP/timer.pid"
   fi
 }
-# 返回 0 = 用户确认保留；否则已回滚
-keep_or_rollback(){
-  warn "请保持本窗口不要关闭，另开一个新窗口测试登录。"
-  ask "新窗口登录成功后输入 ok 保留（其他输入立即回滚）： " || REPLY=""
-  disarm_rollback
-  if [[ -f "$SNAP/restored" ]]; then
-    warn "已超过 5 分钟，设置已自动回滚"; return 1
-  fi
-  [[ "$REPLY" == [Oo][Kk] ]] && return 0
-  run_restore; return 1
-}
 rollback_last(){
   [[ -f "$SNAP/restore.sh" ]] || { warn "没有可回滚的记录"; return; }
   [[ -f "$SNAP/restored" ]] && { warn "上次设定已经回滚过了"; return; }
   info "上次设定：$(cat "$SNAP/label")"
   warn "只回滚这一次修改；已安装的软件和改过的登录密码不会还原。"
   confirm "确认回滚？" || return
-  disarm_rollback
-  run_restore
+  run_restore && disarm_rollback   # 回滚成功后才取消定时器
 }
 
 # ====== SSH 公共函数 ======
@@ -672,28 +662,54 @@ open_new_port(){ # 放行防火墙 / SELinux，并记录撤销命令
     fi
   fi
 }
-change_ssh_port(){
-  ssh_ready || return 1
-  local old new p f
-  old=$(sshd_ports_now)
-  info "当前 SSH 端口：$old"
-  ask "输入新端口（建议 10000-65535，回车取消）： " || return
-  new="$REPLY"
-  [[ -n "$new" ]] || return 0
-  [[ "$new" =~ ^[1-9][0-9]{0,4}$ ]] && (( new <= 65535 )) || { err "端口无效"; return 1; }
-  [[ " $old " != *" $new "* ]] || { err "与当前端口相同"; return 1; }
-  ! listening "$new" || { err "端口 $new 已被占用"; return 1; }
-  if grep -qiE '^[[:space:]]*ListenAddress[[:space:]]+(\[[^]]+\]|[^:[:space:]]+):[0-9]+' "$SSHD_MAIN" "$SSHD_DIR"/*.conf 2>/dev/null; then
-    err "ListenAddress 中写死了端口，请手动修改后再试"; return 1
-  fi
-  warn "请先在云厂商安全组放行 TCP $new（NAT VPS 还要确认端口映射）。"
-  confirm "已经放行，继续？" || return 0
+# ====== 单连接确认：修改 → 断开重连 → 菜单确认 ======
+PENDING_PORT="$BACKUP_DIR/pending-port"
+PENDING_AUTH="$BACKUP_DIR/pending-auth"
 
-  snap_begin "更改 SSH 端口 $old -> $new" || return 1
+# 当前会话的 SSH_CONNECTION（sudo -i 会清掉环境变量，所以向上查父进程）
+session_conn(){
+  local p=$$ v
+  while [[ "$p" =~ ^[0-9]+$ ]] && (( p > 1 )); do
+    v=$(tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | sed -n 's/^SSH_CONNECTION=//p')
+    [[ -n "$v" ]] && { echo "$v"; return 0; }
+    p=$(awk '/^PPid:/{print $2}' "/proc/$p/status" 2>/dev/null)
+  done
+  return 1
+}
+auth_pending(){
+  [[ -f "$PENDING_AUTH" ]] || return 1
+  if [[ -f "$SNAP/restored" ]]; then rm -f "$PENDING_AUTH"; return 1; fi
+  warn "登录方式的修改还没确认：请重新登录后选 5 确认，或选 4 回滚"
+}
+f2b_set_port(){ # 参数：逗号分隔的端口
+  local ports="$1"
+  [[ -f "$F2B_CONF" ]] || return 0
+  backup_file "$F2B_CONF"
+  if grep -qE '^[[:space:]]*port[[:space:]]*=' "$F2B_CONF"; then
+    sed -i -E "s/^[[:space:]]*port[[:space:]]*=.*/port = $ports/" "$F2B_CONF"
+  elif grep -qiE '^[[:space:]]*\[sshd\][[:space:]]*$' "$F2B_CONF"; then
+    sed -i -E "/^[[:space:]]*\[[Ss][Ss][Hh][Dd]\][[:space:]]*$/a port = $ports" "$F2B_CONF"
+  else
+    printf '\n[sshd]\nport = %s\n' "$ports" >> "$F2B_CONF"
+  fi
+  # Fail2ban 原本没运行或已卸载时，只改配置
+  if has fail2ban-client && systemctl is-active --quiet fail2ban; then
+    fail2ban-client -t && systemctl restart fail2ban && f2b_wait || return 1
+    ok "Fail2ban 端口已同步：$ports"
+  else
+    warn "Fail2ban 未运行，仅更新了配置文件"
+  fi
+}
+snap_ssh_port(){ # 参数：说明 当前端口...
+  local label="$1" f p; shift
+  snap_begin "$label" || return 1
   for f in "$SSHD_MAIN" "$SSHD_DIR"/*.conf "$SSHD_DIR/00-fast-port.conf" \
            /etc/systemd/system/ssh.service.d/00-socket.conf "$F2B_CONF"; do
-    [[ -f "$f" || "$f" == "$SSHD_DIR/00-fast-port.conf" ]] && snap_file "$f"
+    if [[ -f "$f" || "$f" == "$SSHD_DIR/00-fast-port.conf" ]]; then snap_file "$f" || return 1; fi
   done
+  if has ufw; then
+    for p in "$@"; do snap_cmd before ufw allow "$p/tcp"; done
+  fi
   snap_cmd reload mkdir -p /run/sshd
   snap_cmd reload systemctl daemon-reload
   if systemctl is-active --quiet ssh.socket; then
@@ -703,60 +719,92 @@ change_ssh_port(){
     snap_cmd reload systemctl restart "$(ssh_unit)"
   fi
   snap_cmd reload systemctl try-restart fail2ban
+}
 
-  local olds=()
-  IFS=' ' read -r -a olds <<< "$old"
-  if has ufw; then
-    for p in "${olds[@]}"; do snap_cmd before ufw allow "$p/tcp"; done
+# 第 1 步：新旧端口同时开启
+change_ssh_port(){
+  ssh_ready || return 1
+  auth_pending && return 1
+  local ports new p olds=() all=()
+  ports=$(sshd_ports_now)
+  IFS=' ' read -r -a olds <<< "$ports"
+  info "当前配置的 SSH 端口：$ports"
+  ask "输入新端口（建议 10000-65535，回车取消）： " || return
+  new="$REPLY"
+  [[ -n "$new" ]] || return 0
+  [[ "$new" =~ ^[1-9][0-9]{0,4}$ ]] && (( new <= 65535 )) || { err "端口无效"; return 1; }
+  all=("${olds[@]}")
+  if [[ " $ports " == *" $new "* ]]; then
+    (( ${#olds[@]} > 1 )) || { err "与当前端口相同"; return 1; }
+    warn "配置里已经有 $new，将重启 SSH 让它生效"
+  else
+    ! listening "$new" || { err "端口 $new 已被占用"; return 1; }
+    all+=("$new")
   fi
+  if grep -qiE '^[[:space:]]*ListenAddress[[:space:]]+(\[[^]]+\]|[^:[:space:]]+):[0-9]+' "$SSHD_MAIN" "$SSHD_DIR"/*.conf 2>/dev/null; then
+    err "ListenAddress 中写死了端口，请手动修改后再试"; return 1
+  fi
+  warn "请先在商家面板/安全组放行 TCP $new。NAT VPS 要确认外部端口转发到内部的 $new。"
+  confirm "已经确认，继续？" || return 0
+
+  snap_ssh_port "开启 SSH 新端口 $new" "${olds[@]}" || return 1
+  snap_cmd after rm -f "$PENDING_PORT"
   open_new_port "$new" || { err "放行新端口失败"; snap_finish; run_restore; return 1; }
   snap_finish
-  arm_rollback || { err "无法启动自动回滚保护，取消修改"; run_restore; return 1; }
+  arm_rollback 5 || { err "无法启动自动回滚保护，取消修改"; run_restore; return 1; }
+  set_ssh_ports "${all[@]}" || { run_restore && disarm_rollback; return 1; }
+  echo "$new" > "$PENDING_PORT"
+  disarm_rollback   # 旧端口仍开着，不会锁在外面，不需要限时
+  f2b_set_port "$(IFS=,; echo "${all[*]}")" || warn "Fail2ban 端口同步失败，请检查 journalctl -u fail2ban"
+  ok "已同时监听：${all[*]}"
+  echo
+  warn "下一步：断开连接 → 用端口 $new 重新登录 → 运行 fast → 4 → 5 确认。"
+  warn "新端口连不上时，仍可用原端口登录，选 4 回滚。"
+}
 
-  # 第一步：新旧端口同时监听
-  set_ssh_ports "${olds[@]}" "$new" || { disarm_rollback; run_restore; return 1; }
-  ok "新旧端口已同时监听"
-  info "测试命令：ssh -p $new 用户名@服务器IP"
-  keep_or_rollback || return 1
-
-  # 第二步：关闭旧端口
-  set_ssh_ports "$new" || { run_restore; return 1; }
-  if [[ -f "$F2B_CONF" ]]; then
-    backup_file "$F2B_CONF"
-    if grep -qE '^[[:space:]]*port[[:space:]]*=' "$F2B_CONF"; then
-      sed -i -E "s/^[[:space:]]*port[[:space:]]*=.*/port = $new/" "$F2B_CONF"
-    elif grep -qiE '^[[:space:]]*\[sshd\][[:space:]]*$' "$F2B_CONF"; then
-      # 已有 [sshd] 段时，在该段内插入 port，避免重复 section
-      awk -v port="$new" '
-        BEGIN { in_sshd=0; added=0 }
-        /^[[:space:]]*\[/ {
-          if (in_sshd && !added) { print "port = " port; added=1 }
-          in_sshd = (tolower($0) ~ /^[[:space:]]*\[sshd\][[:space:]]*$/)
-        }
-        { print }
-        END { if (in_sshd && !added) print "port = " port }
-      ' "$F2B_CONF" > "${F2B_CONF}.tmp" &&
-        install -m 600 "${F2B_CONF}.tmp" "$F2B_CONF" &&
-        rm -f "${F2B_CONF}.tmp" || { rm -f "${F2B_CONF}.tmp"; return 1; }
-    else
-      printf '\n[sshd]\nport = %s\n' "$new" >> "$F2B_CONF"
-    fi
-    # Fail2ban 原本没运行或已卸载时，只改配置，不因此回滚 SSH
-    if has fail2ban-client && systemctl is-active --quiet fail2ban; then
-      if fail2ban-client -t && systemctl restart fail2ban && f2b_wait; then
-        ok "Fail2ban 已同步 SSH 新端口：$new"
-      else
-        err "Fail2ban 新端口同步失败，正在回滚 SSH 端口与相关配置"
-        run_restore
-        return 1
-      fi
-    else
-      warn "Fail2ban 未运行，仅更新了配置文件"
-    fi
+# 第 2 步：重新登录后确认
+confirm_ssh(){
+  ssh_ready || return 1
+  local conn cur ports p olds=() others=()
+  if [[ -f "$PENDING_AUTH" && -f "$SNAP/restored" ]]; then
+    rm -f "$PENDING_AUTH"; warn "确认超时，登录方式已经自动回滚"; return 1
   fi
-  ok "SSH 端口已改为 $new"
-  if has ufw && confirm "删除旧端口（$old）的 UFW 放行规则？"; then
-    for p in "${olds[@]}"; do
+  conn=$(session_conn) || { err "识别不到当前 SSH 连接，请通过 SSH 登录后确认（VNC 控制台不行）"; return 1; }
+  cur=$(awk '{print $4}' <<< "$conn")
+
+  if [[ -f "$PENDING_AUTH" ]]; then
+    [[ "$conn" != "$(cat "$PENDING_AUTH")" ]] || { err "这还是修改前的连接。请断开，重新登录后再确认"; return 1; }
+    disarm_rollback
+    [[ -f "$SNAP/restored" ]] && { rm -f "$PENDING_AUTH"; warn "确认超时，已经自动回滚"; return 1; }
+    rm -f "$PENDING_AUTH"; ok "新的登录方式已确认保留"
+    return 0
+  fi
+
+  ports=$(sshd_ports_now)
+  IFS=' ' read -r -a olds <<< "$ports"
+  if (( ${#olds[@]} < 2 )); then rm -f "$PENDING_PORT"; info "当前只有端口 $ports，没有需要确认的设置"; return 0; fi
+  [[ " $ports " == *" $cur "* ]] || { err "当前连接端口 $cur 不在配置中（$ports）"; return 1; }
+  if [[ -f "$PENDING_PORT" && "$cur" != "$(cat "$PENDING_PORT")" ]]; then
+    err "当前连接走的是端口 $cur。请断开，改用端口 $(cat "$PENDING_PORT") 登录后再确认"; return 1
+  fi
+  for p in "${olds[@]}"; do [[ "$p" == "$cur" ]] || others+=("$p"); done
+  info "当前连接走的是端口 $cur，确认后只保留它，关闭：${others[*]}"
+  confirm "继续？" || return 0
+
+  snap_ssh_port "关闭旧 SSH 端口，保留 $cur" "${olds[@]}" || return 1
+  snap_finish
+  arm_rollback 5 || { err "无法启动自动回滚保护，取消修改"; return 1; }
+  if ! set_ssh_ports "$cur" || ! f2b_set_port "$cur"; then
+    err "设置失败，恢复为修改前的状态"
+    run_restore && disarm_rollback
+    return 1
+  fi
+  disarm_rollback
+  [[ -f "$SNAP/restored" ]] && { warn "操作超时，已经自动回滚"; return 1; }
+  rm -f "$PENDING_PORT"
+  ok "现在只使用端口 $cur"
+  if has ufw && confirm "删除旧端口（${others[*]}）的 UFW 放行规则？"; then
+    for p in "${others[@]}"; do
       ufw delete allow "$p/tcp" >/dev/null 2>&1 || true
       ufw delete allow "$p" >/dev/null 2>&1 || true
     done
@@ -767,6 +815,7 @@ change_ssh_port(){
 # ====== SSH 登录方式 ======
 ssh_auth(){
   ssh_ready || return 1
+  auth_pending && return 1
   echo "1. 仅密钥登录（禁用密码，推荐）"
   echo "2. 密码登录（密钥仍可用）"
   echo "0. 取消"
@@ -801,12 +850,13 @@ ssh_auth(){
   [[ -n "$key" ]] && snap_file "$keyfile"
   snap_cmd reload mkdir -p /run/sshd
   snap_cmd reload systemctl try-restart "$(ssh_unit)"
+  snap_cmd after rm -f "$PENDING_AUTH"
   snap_finish
 
   if [[ "$mode" == 2 ]] && confirm "现在为 $user 设置新密码？（密码无法回滚）"; then
     passwd "$user" || { err "设置密码失败"; return 1; }
   fi
-  arm_rollback || { err "无法启动自动回滚保护，取消修改"; return 1; }
+  arm_rollback 10 || { err "无法启动自动回滚保护，取消修改"; return 1; }
 
   if [[ -n "$key" ]]; then
     install -d -m 700 -o "$user" -g "$group" "$home/.ssh"
@@ -835,10 +885,12 @@ ssh_auth(){
   [[ "$mode" == 1 ]] && want=no || want=yes
   if ! sshd -t || [[ "$(sshd_value passwordauthentication)" != "$want" ]] ||
      ! systemctl try-restart "$(ssh_unit)"; then
-    err "配置未生效"; disarm_rollback; run_restore; return 1
+    err "配置未生效"; run_restore && disarm_rollback; return 1
   fi
-  info "测试命令：ssh -p $(sshd_ports_now | awk '{print $1}') $user@服务器IP"
-  keep_or_rollback && ok "登录方式已更新"
+  { session_conn || true; } > "$PENDING_AUTH"
+  ok "登录方式已修改，等待确认"
+  warn "下一步：10 分钟内断开 → 用新方式重新登录 → 运行 fast → 4 → 5 确认。"
+  warn "登录不了就等 10 分钟，设置会自动还原。"
 }
 
 f2b_menu(){
@@ -846,14 +898,16 @@ f2b_menu(){
     clear
     echo "====== Fail2ban 与 SSH 安全 ======"
     echo "1. 安装自定义 Fail2ban"
-    echo "2. 更改 SSH 端口并测试"
+    echo "2. 更改 SSH 端口（第 1 步：开启新端口）"
     echo "3. 选择 SSH 密码或密钥登录"
     echo "4. 回滚上次设定"
+    echo "5. 重新登录后确认（第 2 步）"
+    [[ -f "$PENDING_PORT" || -f "$PENDING_AUTH" ]] && warn "有尚未确认的设置"
     echo "0. 返回"
     ask "请选择： " || return
     case "$REPLY" in
       1) install_fail2ban;; 2) change_ssh_port;; 3) ssh_auth;;
-      4) rollback_last;; 0) return;;
+      4) rollback_last;; 5) confirm_ssh;; 0) return;;
       *) err "无效选项";;
     esac
     pause
