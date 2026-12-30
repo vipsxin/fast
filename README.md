@@ -13,10 +13,16 @@
 
 # fast 一键脚本
 
-用 root 运行：
+用 root (Debian12+ Ubuntu)运行：
 
 ```bash
 bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 ```
+用 root (Alpine)运行：
+
+```bash
+bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/alpine.sh)
+```
+
 
 安装后输入 `fast` 即可打开菜单。
