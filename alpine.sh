@@ -5,9 +5,12 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-VERSION="1.0"
+VERSION="1.1"
 MARK="alpine-vps-manager"
 SHORTCUT="/usr/local/bin/fast"
+SCRIPT_URL="https://raw.githubusercontent.com/vipsxin/fast/main/alpine.sh"
+SCRIPT_DIR="/usr/local/lib/alpine-manager"
+SCRIPT_FILE="$SCRIPT_DIR/alpine.sh"
 LOG_DIR="/var/log/alpine-manager"
 BACKUP_DIR="/var/backups/alpine-manager"
 LOG_FILE="$LOG_DIR/alpine-$(date +%F).log"
@@ -66,21 +69,61 @@ service_exists(){ rc-service -e "$1" >/dev/null 2>&1; }
 service_active(){ rc-service "$1" status >/dev/null 2>&1; }
 
 install_shortcut(){
-  local src="${BASH_SOURCE[0]}" tmp
-  [[ "$src" == "$SHORTCUT" ]] && return 0
-  if [[ -e "$SHORTCUT" ]] && ! grep -q "$MARK" "$SHORTCUT" 2>/dev/null; then
-    warn "$SHORTCUT 已被其他文件占用，不覆盖"; return 0
+  local src="${BASH_SOURCE[0]}" tmp launcher_tmp
+
+  # 不覆盖其他软件安装的 fast；旧版本脚本生成的 fast 含有 MARK，可安全升级。
+  if [[ -e "$SHORTCUT" ]] && ! grep -qF "$MARK" "$SHORTCUT" 2>/dev/null; then
+    warn "$SHORTCUT 已被其他程序占用，不覆盖"
+    return 0
   fi
-  tmp=$(mktemp) || return 1
-  if [[ -f "$src" ]]; then cp "$src" "$tmp"
-  else warn "无法定位当前脚本文件，未创建快捷命令"; rm -f "$tmp"; return 0
+
+  mkdir -p "$SCRIPT_DIR" || { err "无法创建快捷脚本目录：$SCRIPT_DIR"; return 1; }
+  tmp=$(mktemp "$SCRIPT_DIR/.alpine.sh.XXXXXX") || return 1
+
+  # 普通本地文件启动时复制自身；bash <(wget ...) 启动时从固定 GitHub 地址下载。
+  if [[ "$src" == "$SCRIPT_FILE" && -s "$SCRIPT_FILE" ]]; then
+    rm -f "$tmp"
+  elif [[ -f "$src" ]]; then
+    if ! cp "$src" "$tmp"; then
+      rm -f "$tmp"; err "复制当前脚本失败"; return 1
+    fi
+  else
+    info "检测到在线/临时执行入口，正在下载本脚本以安装 fast..."
+    if has wget; then
+      wget -qO "$tmp" "$SCRIPT_URL" || true
+    elif has curl; then
+      curl -fsSL "$SCRIPT_URL" -o "$tmp" || true
+    fi
+
+    if [[ ! -s "$tmp" || ! "$(grep -F -m1 "$MARK" "$tmp" 2>/dev/null || true)" ]]; then
+      rm -f "$tmp"
+      if [[ -s "$SCRIPT_FILE" ]] && grep -qF "$MARK" "$SCRIPT_FILE"; then
+        warn "GitHub 下载失败，保留已有本地版本并继续安装快捷入口"
+      else
+        err "无法下载有效的 Alpine 管理脚本，未创建 fast 快捷命令"
+        return 1
+      fi
+    fi
   fi
-  if bash -n "$tmp"; then
-    { echo "#!/usr/bin/env bash"; cat "$tmp"; } > "$SHORTCUT"
-    chmod 755 "$SHORTCUT"
-    ok "快捷命令已安装：fast"
-  else err "脚本语法检查失败"; fi
-  rm -f "$tmp"
+
+  if [[ -s "$tmp" ]]; then
+    if ! bash -n "$tmp" || ! grep -qF "$MARK" "$tmp"; then
+      rm -f "$tmp"; err "脚本语法或完整性检查失败，未替换现有版本"; return 1
+    fi
+    chmod 755 "$tmp"
+    mv -f "$tmp" "$SCRIPT_FILE" || { rm -f "$tmp"; err "安装本地脚本失败"; return 1; }
+  fi
+
+  # fast 只作为稳定启动器；主脚本单独保存，避免复制 /dev/fd 临时入口。
+  launcher_tmp=$(mktemp "${SHORTCUT}.XXXXXX") || return 1
+  cat > "$launcher_tmp" <<EOF
+#!/bin/sh
+# $MARK launcher
+exec /bin/bash "$SCRIPT_FILE" "\$@"
+EOF
+  chmod 755 "$launcher_tmp"
+  mv -f "$launcher_tmp" "$SHORTCUT" || { rm -f "$launcher_tmp"; err "安装 fast 快捷命令失败"; return 1; }
+  ok "快捷命令已安装：fast（主脚本：$SCRIPT_FILE）"
 }
 
 show_env(){
@@ -108,7 +151,7 @@ update_system(){
   (( avail >= 300 )) || { err "根分区可用空间不足 300MB"; return 1; }
   info "更新 Alpine 软件索引并升级系统..."
   apk update && apk upgrade || { err "系统升级失败"; return 1; }
-  pkg_install bash curl wget ca-certificates openssl tar gzip unzip jq coreutils findutils iproute2 procps util-linux python3
+  pkg_install bash curl wget ca-certificates openssl tar gzip unzip jq coreutils findutils iproute2 procps util-linux python3 nftables
   update-ca-certificates >/dev/null 2>&1 || true
   ok "系统更新完成"
 }
@@ -214,6 +257,7 @@ nft_menu(){
   while true; do
     clear
     echo "====== Alpine nftables 防火墙 ======"
+    echo "提示：仅使用本脚本管理 nftables，不要同时启用其他防火墙管理器。"
     echo "1. 安装 nftables"
     echo "2. 查看防火墙规则/监听端口"
     echo "3. 配置并启用基础防火墙"
@@ -266,15 +310,36 @@ for item in sys.argv[1].split():
         print(f"不允许将全部地址加入白名单：{item}", file=sys.stderr); raise SystemExit(1)
 PY
 }
-fail2ban_status(){
-  if ! has fail2ban-client; then warn "Fail2ban 未安装"; return; fi
-  fail2ban-client status || true
-  fail2ban-client status sshd 2>/dev/null || true
-  rc-service fail2ban status 2>/dev/null || true
-  tail -n 30 /var/log/fail2ban.log 2>/dev/null || true
+# Fail2ban on Alpine: OpenRC + syslog file + nftables action.
+# Prefer Alpine's common syslog file; refuse to claim protection if no SSH log exists.
+fail2ban_log_file(){
+  local f
+  for f in /var/log/messages /var/log/auth.log /var/log/secure; do
+    if [[ -f "$f" ]]; then printf '%s' "$f"; return 0; fi
+  done
+  return 1
 }
+
+fail2ban_status(){
+  if ! has fail2ban-client; then warn "Fail2ban 未安装"; return 1; fi
+  echo "========== Fail2ban 完整检查 =========="
+  echo "[1] 软件版本"; fail2ban-client -V 2>&1 || true
+  echo; echo "[2] 配置语法"; fail2ban-client -t 2>&1 || true
+  echo; echo "[3] OpenRC 服务"; rc-service fail2ban status 2>&1 || true
+  echo; echo "[4] 开机启动"
+  rc-update show default 2>/dev/null | grep -E '(^|[[:space:]])fail2ban([[:space:]]|$)' || echo "未发现 default 运行级别启动项"
+  echo; echo "[5] Fail2ban 总体状态"; fail2ban-client status 2>&1 || true
+  echo; echo "[6] SSH jail 状态"; fail2ban-client status sshd 2>&1 || true
+  echo; echo "[7] SSH 日志文件"; fail2ban_log_file || echo "未找到常见 SSH 系统日志文件"
+  echo; echo "[8] nftables 中的 Fail2ban 规则"
+  if has nft; then nft list ruleset 2>/dev/null | grep -i -A3 -B2 'f2b\|fail2ban' || echo "未发现明显的 Fail2ban 规则（尚无封禁时可能正常）"; else echo "nft 命令未安装"; fi
+  echo; echo "[9] 最近日志"; tail -n 30 /var/log/fail2ban.log 2>/dev/null || echo "暂未发现 /var/log/fail2ban.log"
+  echo "======================================"
+}
+
 install_fail2ban(){
-  local extra myip="" ports backend="auto" conf="/etc/fail2ban/jail.d/alpine-manager.local"
+  local extra myip="" ports log_file conf="/etc/fail2ban/jail.d/alpine-manager.local"
+  local old_conf="" tmp_conf
   info "默认参数：失败 5 次/10 分钟，首次封禁 10 小时，递增封禁最长 30 天。"
   ask "失败次数 [5]： " || return; [[ -n "$REPLY" ]] && SSH_MAXRETRY="$REPLY"
   ask "统计窗口 [10m]： " || return; [[ -n "$REPLY" ]] && SSH_FINDTIME="$REPLY"
@@ -285,16 +350,28 @@ install_fail2ban(){
     { err "参数格式错误"; return 1; }
   ask "额外白名单 IP/CIDR（空格分隔，回车跳过）： " || return
   extra="$REPLY"
+
+  pkg_install python3 nftables fail2ban fail2ban-openrc || {
+    err "Fail2ban / nftables 软件包安装失败，请检查 Alpine 软件仓库和版本"; return 1;
+  }
   validate_ip_list "$extra" || return 1
+
   if [[ -n "${SSH_CONNECTION:-}" ]]; then
     myip=$(awk '{print $1}' <<< "$SSH_CONNECTION")
-    confirm "将当前连接来源 $myip 加入白名单？" || myip=""
+    if ! confirm "将当前连接来源 $myip 加入 Fail2ban 白名单？"; then myip=""; fi
   fi
-  pkg_install fail2ban python3 py3-systemd nftables || return 1
+
+  log_file=$(fail2ban_log_file) || {
+    warn "未发现 /var/log/messages、/var/log/auth.log 或 /var/log/secure。"
+    warn "请先确认 Alpine syslog/OpenSSH 日志已写入文件；否则 Fail2ban 可能启动但无法监控 SSH。"
+    return 1
+  }
+
   ports=$(ssh_ports)
   mkdir -p /etc/fail2ban/jail.d
-  backup_file "$conf"
-  cat > "$conf" <<EOF
+  [[ -f "$conf" ]] && backup_file "$conf"
+  tmp_conf=$(mktemp /etc/fail2ban/jail.d/.alpine-manager.XXXXXX) || return 1
+  cat > "$tmp_conf" <<EOF
 # Managed by $MARK
 [DEFAULT]
 bantime = $SSH_BANTIME
@@ -304,33 +381,44 @@ bantime.increment = true
 bantime.factor = $SSH_BANTIME_FACTOR
 bantime.maxtime = $SSH_BANTIME_MAX
 ignoreip = 127.0.0.1/8 ::1 $myip $extra
+banaction = nftables-multiport
 
 [sshd]
 enabled = true
 port = $ports
-backend = auto
-banaction = nftables-multiport
+backend = polling
+logpath = $log_file
 EOF
-  chmod 600 "$conf"
+  chmod 600 "$tmp_conf"
+  if ! install -m 600 "$tmp_conf" "$conf"; then rm -f "$tmp_conf"; err "写入 Fail2ban 配置失败"; return 1; fi
+  rm -f "$tmp_conf"
+
   if ! fail2ban-client -t; then
-    err "Fail2ban 配置验证失败；恢复最近备份（如有）"
-    local old
-    old=$(ls -1t "$BACKUP_DIR/$(basename "$conf")."*.bak 2>/dev/null | head -1 || true)
-    [[ -n "$old" ]] && cp -a "$old" "$conf" || rm -f "$conf"
+    err "Fail2ban 配置验证失败，恢复原配置"
+    old_conf=$(ls -1t "$BACKUP_DIR/$(basename "$conf")."*.bak 2>/dev/null | head -1 || true)
+    if [[ -n "$old_conf" && -f "$old_conf" ]]; then cp -a "$old_conf" "$conf"; else rm -f "$conf"; fi
     return 1
   fi
-  rc-update add fail2ban default || true
-  rc-service fail2ban restart || rc-service fail2ban start || return 1
+
+  rc-update add fail2ban default || { err "Fail2ban 开机启动设置失败"; return 1; }
+  if ! rc-service fail2ban restart; then
+    warn "Fail2ban 重启失败，尝试启动"
+    rc-service fail2ban start || { err "Fail2ban 服务启动失败；请检查 /var/log/fail2ban.log"; return 1; }
+  fi
   sleep 2
-  fail2ban-client status sshd || { err "Fail2ban 服务启动后检查失败"; return 1; }
+  fail2ban-client ping >/dev/null 2>&1 || { err "Fail2ban 服务未通过 ping 检查"; return 1; }
+  fail2ban-client status sshd >/dev/null 2>&1 || {
+    err "Fail2ban 已启动，但 sshd jail 未正常加载"; fail2ban-client status 2>&1 || true; return 1;
+  }
   ok "Fail2ban 已配置并启动"
+  fail2ban-client status sshd
 }
 fail2ban_menu(){
   while true; do
     clear
     echo "====== Alpine Fail2ban / SSH 安全 ======"
     echo "1. 安装并配置 Fail2ban"
-    echo "2. 查看 Fail2ban 状态"
+    echo "2. 查看 Fail2ban 状态/完整检测"
     echo "3. 重启 Fail2ban"
     echo "4. 停止 Fail2ban"
     echo "5. 设置 Fail2ban 开机启动"
