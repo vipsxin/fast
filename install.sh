@@ -17,9 +17,9 @@ SSH_BANTIME="10h"
 SSH_BANTIME_FACTOR=2
 SSH_BANTIME_MAX="30d"
 
-SINGBOX_URL="https://raw.githubusercontent.com/sindricn/s-singbox/main/install.sh"
-SB_YG_URL="https://raw.githubusercontent.com/yonggekkk/sing-box-yg/main/sb.sh"
-# 按用户要求保留已验证可用的第三方宝塔安装地址，不擅自替换
+SINGBOX_URL="https://raw.githubusercontent.com/vipsxin/s-singbox/main/install.sh"
+SB_YG_URL="https://raw.githubusercontent.com/vipsxin/sing-box-yg/main/sb.sh"
+# 保留已验证可用的第三方宝塔安装地址，不擅自替换
 BT_URL="https://install.baota.sbs/install/install_6.0.sh"
 CADDY_URL="https://raw.githubusercontent.com/vipsxin/caddy/main/install.sh"
 CFTUN_URL="https://raw.githubusercontent.com/vipsxin/CFTUN/main/install.sh"
