@@ -1,0 +1,42 @@
+name: 解压 singbox.zip 覆盖脚本
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "singbox.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 检查 ZIP
+        run: |
+          ls -lh singbox.zip
+          unzip -l singbox.zip
+
+      - name: 解压并覆盖根目录文件
+        run: |
+          # -o：覆盖已存在文件，不询问
+          # -q：减少输出
+          unzip -o -q singbox.zip -d ./
+
+      - name: 查看变更
+        run: git status --short
+
+      - name: 提交并推送
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+          git commit -m "解压 singbox.zip 并覆盖脚本" || echo "没有文件变更"
+          git push
