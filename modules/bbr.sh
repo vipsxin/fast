@@ -797,7 +797,7 @@ menu_bbr() {
         print_section_start
         print_menu_info "  ${YELLOW}BBR 管理${NC}" ""
         print_menu_item "1" "启用 BBR V1" " - Google 原版"
-        print_menu_item "2" "启用 BBR V3" " - Google 高级版"
+        print_menu_item "2" "启用 BBR V3" " Google版"
         print_divider
         print_menu_info "  ${YELLOW}状态管理${NC}" ""
         print_menu_item "3" "查看 BBR 状态"
