@@ -501,33 +501,83 @@ add_certificate() {
     echo -e "  密钥: $key_file"
 }
 
+# 单张证书：域名、到期时间、路径（分行显示，适配手机）
+show_cert_entry() {
+    local mark="$1" name="$2" source="$3" file="$4" end="" ts days
+    echo -e "${GREEN}${mark}${NC} ${name}（${source}）"
+    [[ -f "$file" ]] && end=$(openssl x509 -in "$file" -noout -enddate 2>/dev/null)
+    end="${end#notAfter=}"
+    if [[ -z "$end" ]]; then
+        echo -e "   ${RED}证书文件缺失或无法读取${NC}"
+    elif ts=$(date -d "$end" +%s 2>/dev/null); then
+        days=$(( (ts - $(date +%s)) / 86400 ))
+        if openssl x509 -in "$file" -noout -checkend 0 >/dev/null 2>&1; then
+            echo -e "   到期: $(date -d "$end" +%F)（剩 ${days} 天）"
+        else
+            echo -e "   ${RED}已过期: $(date -d "$end" +%F)${NC}"
+        fi
+    fi
+    echo "   $file"
+}
+
+# 扫描 Caddy 与宝塔面板的证书（只读，不写入脚本记录）
+list_external_certificates() {
+    local dir f name found=0
+    local caddy_dirs="${CADDY_CERT_DIRS:-/var/lib/caddy/.local/share/caddy/certificates /root/.local/share/caddy/certificates}"
+    local bt_dir="${BT_PANEL_DIR:-/www/server/panel}"
+
+    ui_group "Caddy 证书"
+    for dir in $caddy_dirs; do
+        [[ -d "$dir" ]] || continue
+        while IFS= read -r f; do
+            name="${f##*/}"; name="${name%.crt}"
+            show_cert_entry "·" "${name/wildcard_/*}" "Caddy" "$f"
+            found=1
+        done < <(find "$dir" -type f -name '*.crt' 2>/dev/null | sort)
+    done
+    (( found )) || echo " 未检测到"
+
+    [[ -d "$bt_dir" ]] || return 0
+    found=0
+    ui_group "宝塔面板证书"
+    for f in "$bt_dir"/vhost/cert/*/fullchain.pem; do
+        [[ -f "$f" ]] || continue
+        name="${f%/fullchain.pem}"
+        show_cert_entry "·" "${name##*/}" "宝塔站点" "$f"
+        found=1
+    done
+    if [[ -f "$bt_dir/ssl/certificate.pem" ]]; then
+        show_cert_entry "·" "面板访问证书" "宝塔面板" "$bt_dir/ssl/certificate.pem"
+        found=1
+    fi
+    (( found )) || echo " 未检测到"
+}
+
 # 查看证书列表
 list_certificates() {
     clear
-    echo -e "${CYAN}====== 证书列表 ======${NC}\n"
+    ui_title "证书列表"
 
     init_domain_file
 
-    local certs=$(jq -r '.certificates[] | "\(.domain)|\(.type)|\(.cert_file)"' "$DOMAIN_FILE" 2>/dev/null)
+    local certs index=1 domain type cert_file type_display
+    certs=$(jq -r '.certificates[] | "\(.domain)|\(.type)|\(.cert_file)"' "$DOMAIN_FILE" 2>/dev/null)
 
+    ui_group "脚本管理的证书"
     if [[ -z "$certs" ]]; then
-        print_warning "暂无证书"
-        return 0
+        echo " 暂无"
+    else
+        while IFS='|' read -r domain type cert_file; do
+            type_display="未知"
+            [[ "$type" == "self-signed" ]] && type_display="自签名"
+            [[ "$type" == "imported" ]] && type_display="导入"
+            [[ "$type" == "acme" ]] && type_display="ACME"
+            show_cert_entry "[$index]" "$domain" "$type_display" "$cert_file"
+            ((index++))
+        done <<< "$certs"
     fi
 
-    printf "%-5s %-40s %-20s %-50s\n" "序号" "域名" "类型" "证书路径"
-    echo "---------------------------------------------------------------------------------------------------------------------"
-
-    local index=1
-    while IFS='|' read -r domain type cert_file; do
-        local type_display="未知"
-        [[ "$type" == "self-signed" ]] && type_display="自签名"
-        [[ "$type" == "imported" ]] && type_display="导入"
-        [[ "$type" == "acme" ]] && type_display="ACME 自动"
-
-        printf "%-5s %-40s %-20s %-50s\n" "$index" "$domain" "$type_display" "$cert_file"
-        ((index++))
-    done <<< "$certs"
+    list_external_certificates
 }
 
 # 删除证书
