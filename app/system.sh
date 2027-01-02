@@ -5,7 +5,6 @@ source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib.sh"
 SB_YG_URL="https://raw.githubusercontent.com/vipsxin/sing-box-yg/main/sb.sh"
 # 保留已验证可用的第三方宝塔安装地址，不擅自替换
 BT_URL="https://install.baota.sbs/install/install_6.0.sh"
-CFTUN_URL="https://raw.githubusercontent.com/vipsxin/CFTUN/main/install.sh"
 
 pkg_install(){
   if [[ $PM == apt ]]; then
@@ -150,11 +149,6 @@ install_sb_yg(){
   if has sing-box; then warn "检测到已有 sing-box，请确认不会覆盖现有节点"; fi
   run_remote "$SB_YG_URL" "sing-box-yg 安装脚本" && ok "sing-box-yg 脚本执行结束" || err "sing-box-yg 安装脚本执行失败"
 }
-install_cftun(){
-  [[ $PM == apt ]] || { err "Cloudflare Tunnel 脚本仅支持 Debian/Ubuntu"; return 1; }
-  info "请先准备好 Tunnel Token 和域名"
-  run_remote "$CFTUN_URL" "Cloudflare Tunnel 安装脚本" && ok "Cloudflare Tunnel 脚本执行结束" || err "Cloudflare Tunnel 安装脚本执行失败"
-}
 
 health_check(){
   local s p left=0
@@ -190,13 +184,12 @@ toolbox_menu(){
     ui_group "第三方脚本（需确认）"
     ui_item 4 "安装宝塔面板"
     ui_item 5 "安装 sing-box-yg" "可能冲突"
-    ui_item 6 "安装CF Tunnel" "CFTUN 脚本"
     echo; ui_item 0 "返回"
     ui_rule
     ask " 请选择： " || return
     case "$REPLY" in
       1) create_swap;; 2) show_env;; 3) health_check;;
-      4) install_bt;; 5) install_sb_yg;; 6) install_cftun;; 0) return;;
+      4) install_bt;; 5) install_sb_yg;; 0) return;;
       *) err "无效选项";;
     esac
     pause
