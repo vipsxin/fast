@@ -17,6 +17,7 @@ bad_choice() { print_error "无效选择"; sleep 1; }
 firewall_hub() {
     while true; do
         clear; ui_title "防火墙安装管理"
+        ui_ufw_status; echo
         ui_item 1 "UFW 安装与规则管理" "安装、放行、启停"
         ui_item 2 "节点端口与端口跳跃" "需要已配置节点"
         hub_choice

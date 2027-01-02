@@ -154,7 +154,7 @@ ufw_start(){
 ufw_menu(){
   while true; do
     clear; ui_title "UFW 防火墙"
-    if ufw_active; then echo " 状态：${CG}已启用${C0}"; elif has ufw; then echo " 状态：${CY}已安装，未启用${C0}"; else echo " 状态：${CR}未安装${C0}"; fi
+    ui_ufw_status; echo
     echo
     ui_item 1 "安装 UFW 并配置基础规则"
     ui_item 2 "查看规则和监听端口"

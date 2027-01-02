@@ -2,7 +2,7 @@
 # 统一界面样式（主程序与独立模块共用；只放 ui_* 函数，避免重名）
 C0=$'\033[0m'; CB=$'\033[1m'; CD=$'\033[2m'
 CR=$'\033[38;5;203m'; CG=$'\033[38;5;114m'; CY=$'\033[38;5;221m'; CC=$'\033[38;5;80m'; CM=$'\033[38;5;141m'
-CS=$'\033[2;38;5;245m'   # 右侧说明：灰色淡字
+CS=$'\033[38;5;245m'   # 右侧说明：灰色淡字
 [[ -n "${NO_COLOR:-}" ]] && { C0=''; CB=''; CD=''; CR=''; CG=''; CY=''; CC=''; CM=''; CS=''; }
 
 UI_RULE='──────────────────────────────────────'
@@ -32,5 +32,15 @@ ui_item(){
   if [[ -n "$desc" ]]; then
     ui_width "$2"; pad=$(( UI_COL - UI_W )); (( pad < 2 )) && pad=2
   fi
-  printf '  %s%-3s%s %b%*s%s%b%s\n' "$CG" "$1" "$C0" "$2" "$pad" '' "$CS" "$desc" "$C0"
+  printf '  %s%-2s%s %b%*s%s%b%s\n' "$CG" "$1" "$C0" "$2" "$pad" '' "$CS" "$desc" "$C0"
+}
+# UFW 状态行：启用为绿色，未启用或未安装为红色
+ui_ufw_status(){
+  if ! command -v ufw >/dev/null 2>&1; then
+    printf ' 服务状态：%s未安装%s\n' "$CR" "$C0"
+  elif LC_ALL=C ufw status 2>/dev/null | grep -q 'Status: active'; then
+    printf ' 服务状态：%s已启用%s\n' "$CG" "$C0"
+  else
+    printf ' 服务状态：%s未启用%s\n' "$CR" "$C0"
+  fi
 }
