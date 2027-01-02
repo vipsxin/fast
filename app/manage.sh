@@ -4,7 +4,7 @@ set -uo pipefail
 APP_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 BASE_DIR="$(dirname "$APP_DIR")"
 source "$APP_DIR/ui.sh"
-REPO_HINT="bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/s-singbox/main/install.sh)"
+REPO_HINT="bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)"
 
 yes_no(){ local a; read -r -p "$1 [y/N]: " a || return 1; [[ "$a" =~ ^[Yy]$ ]]; }
 
