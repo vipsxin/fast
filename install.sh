@@ -4,7 +4,7 @@
 set -Eeuo pipefail
 umask 022
 
-REPO_URL="${S_SINGBOX_REPO:-https://github.com/vipsxin/s-singbox.git}"
+REPO_URL="${S_SINGBOX_REPO:-https://github.com/vipsxin/fast.git}"
 BRANCH="${1:-${S_SINGBOX_BRANCH:-main}}"
 DIR="/opt/s-singbox"
 
