@@ -65,9 +65,7 @@ bind_user_to_node() {
     local username="${1:-}"  # 可选参数：如果提供则直接使用，否则交互选择
 
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      绑定用户到节点                  ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "绑定用户到节点"
     echo ""
 
     # 如果没有提供用户名，显示用户列表并选择
@@ -169,9 +167,7 @@ bind_user_to_node() {
 # 解绑用户
 unbind_user_from_node() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      解绑用户                        ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "解绑用户"
     echo ""
 
     # 显示当前绑定关系
@@ -226,9 +222,7 @@ unbind_user_from_node() {
 # 显示用户-节点绑定关系
 show_user_node_bindings() {
     local mode="${1:-all}" binding_stream username uuid node_index selected_port
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      用户-节点绑定关系              ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "用户-节点绑定关系"
     echo ""
 
     if [[ ! -f "$NODE_USERS_FILE" ]]; then
@@ -301,9 +295,7 @@ show_user_node_bindings() {
 # 查看用户可访问的节点
 show_user_nodes() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      用户可访问节点                  ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "用户可访问节点"
     echo ""
 
     # 显示所有用户
@@ -373,9 +365,7 @@ show_user_nodes() {
 # 查看节点的用户列表
 show_node_users() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      节点用户列表                    ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "节点用户列表"
     echo ""
 
     # 显示所有节点
@@ -673,9 +663,7 @@ batch_unbind_nodes_from_user() {
 # 批量绑定用户到多个节点
 batch_bind_user_to_nodes() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      批量绑定用户到节点              ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "批量绑定用户到节点"
     echo ""
 
     # 显示所有用户

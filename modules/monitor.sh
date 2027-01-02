@@ -207,13 +207,13 @@ show_logs() {
 # 实时监控
 monitor_realtime() {
     clear
-    echo -e "${CYAN}====== 实时监控 ======${NC}"
+    ui_group "实时监控"
     print_info "每 2 秒刷新，按 q 返回"
     echo ""
 
     while true; do
         clear
-        echo -e "${CYAN}====== sing-box 实时监控 ======${NC}"
+        ui_group "sing-box 实时监控"
         echo -e "${CYAN}更新时间: $(date '+%Y-%m-%d %H:%M:%S')${NC}\n"
 
         # 服务状态
@@ -264,7 +264,7 @@ monitor_realtime() {
 # 流量重置
 reset_traffic() {
     clear
-    echo -e "${CYAN}====== 重置流量统计 ======${NC}"
+    ui_group "重置流量统计"
 
     read -p "确认重置所有流量统计? [y/N]: " confirm
     if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
@@ -290,7 +290,7 @@ reset_traffic() {
 # 导出统计数据
 export_stats() {
     clear
-    echo -e "${CYAN}====== 导出统计数据 ======${NC}"
+    ui_group "导出统计数据"
 
     if declare -f singbox_has_stats_capability >/dev/null 2>&1 \
         && ! singbox_has_stats_capability; then

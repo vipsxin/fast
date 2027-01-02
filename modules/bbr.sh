@@ -61,9 +61,7 @@ check_bbrv3_available() {
 # 启用原版 BBR
 enable_bbr() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         启用 BBR 加速                ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "启用 BBR 加速"
     echo ""
 
     # 检查内核版本
@@ -140,9 +138,7 @@ EOF
 # 启用 BBRv3
 enable_bbrv3() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║        启用 BBRv3 加速               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "启用 BBRv3 加速"
     echo ""
 
     # 检查内核版本
@@ -203,9 +199,7 @@ EOF
 # 查看当前加速状态
 show_bbr_status() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       TCP 加速状态                   ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "TCP 加速状态"
     echo ""
 
     # 系统信息
@@ -287,9 +281,7 @@ show_bbr_status() {
 # 禁用 BBR
 disable_bbr() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         禁用 BBR 加速                ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "禁用 BBR 加速"
     echo ""
 
     print_warning "确认要禁用 BBR 吗？"
@@ -517,7 +509,7 @@ test_all_regions_latency() {
 
     for region in "中国大陆" "日本" "美国" "俄罗斯" "中国台湾"; do
         local server="${REGION_SERVERS[$region]}"
-        echo -e "${CYAN}━━━ $region ━━━${NC}"
+        ui_group "$region"
 
         # Cubic测试
         sysctl -w net.ipv4.tcp_congestion_control=cubic > /dev/null 2>&1
@@ -573,7 +565,7 @@ test_all_regions_packetloss() {
 
     for region in "中国大陆" "日本" "美国" "俄罗斯" "中国台湾"; do
         local server="${REGION_SERVERS[$region]}"
-        echo -e "${CYAN}━━━ $region ━━━${NC}"
+        ui_group "$region"
 
         # Cubic测试
         sysctl -w net.ipv4.tcp_congestion_control=cubic > /dev/null 2>&1
@@ -635,7 +627,7 @@ test_all_regions_throughput() {
 
     for region in "中国大陆" "日本" "美国" "俄罗斯" "中国台湾"; do
         local url="${REGION_URLS[$region]}"
-        echo -e "${CYAN}━━━ $region ━━━${NC}"
+        ui_group "$region"
 
         # Cubic测试
         sysctl -w net.ipv4.tcp_congestion_control=cubic > /dev/null 2>&1
@@ -673,9 +665,7 @@ test_all_regions_throughput() {
 # BBR 性能测试主函数
 test_bbr_performance() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       BBR 加速效果测试              ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "BBR 加速效果测试"
     echo ""
 
     # 显示当前BBR状态
@@ -685,11 +675,11 @@ test_bbr_performance() {
 
     # 选择测试类型
     echo -e "${YELLOW}请选择测试类型：${NC}"
-    echo -e "${GREEN}1.${NC} 快速测试（中国大陆）"
-    echo -e "${GREEN}2.${NC} 完整测试对比（选择地区）"
-    echo -e "${GREEN}3.${NC} 延迟测试（所有地区）"
-    echo -e "${GREEN}4.${NC} 丢包测试（所有地区）"
-    echo -e "${GREEN}5.${NC} 吞吐量测试（所有地区）"
+    echo -e "${GREEN}1.${NC}  快速测试（中国大陆）"
+    echo -e "${GREEN}2.${NC}  完整测试对比（选择地区）"
+    echo -e "${GREEN}3.${NC}  延迟测试（所有地区）"
+    echo -e "${GREEN}4.${NC}  丢包测试（所有地区）"
+    echo -e "${GREEN}5.${NC}  吞吐量测试（所有地区）"
     echo ""
 
     print_nav_options "true" "true"
@@ -711,11 +701,11 @@ test_bbr_performance() {
             # 完整测试对比（选择地区）
             echo ""
             echo -e "${YELLOW}请选择测试地区：${NC}"
-            echo -e "${GREEN}1.${NC} 中国大陆"
-            echo -e "${GREEN}2.${NC} 日本"
-            echo -e "${GREEN}3.${NC} 美国"
-            echo -e "${GREEN}4.${NC} 俄罗斯"
-            echo -e "${GREEN}5.${NC} 中国台湾"
+            echo -e "${GREEN}1.${NC}  中国大陆"
+            echo -e "${GREEN}2.${NC}  日本"
+            echo -e "${GREEN}3.${NC}  美国"
+            echo -e "${GREEN}4.${NC}  俄罗斯"
+            echo -e "${GREEN}5.${NC}  中国台湾"
             echo ""
 
             print_nav_options "true" "true"
@@ -770,7 +760,7 @@ test_bbr_performance() {
     esac
 
     echo ""
-    echo -e "${CYAN}━━━━━━━ 测试完成 ━━━━━━━${NC}"
+    ui_group "测试完成"
     echo ""
     print_info "提示：BBR 对高延迟、丢包场景效果更明显"
 }

@@ -1350,9 +1350,7 @@ EOF
 # 查看单个节点的分享链接
 show_node_share_link() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      查看单个节点分享链接            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "查看单个节点分享链接"
     echo ""
 
     # 显示节点列表
@@ -2016,9 +2014,7 @@ generate_singbox_subscription_config() {
 # 生成订阅（绑定用户版）
 generate_subscription_with_user() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║          生成订阅链接                ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "生成订阅链接"
     echo ""
 
     if [[ ! -f "$NODES_FILE" ]]; then
@@ -2037,8 +2033,8 @@ generate_subscription_with_user() {
 
     # 选择用户
     echo -e "${CYAN}选择订阅用户：${NC}"
-    echo -e "  ${GREEN}1.${NC} admin（默认管理员）"
-    echo -e "  ${GREEN}2.${NC} 选择其他用户"
+    echo -e "${GREEN}1.${NC}  admin（默认管理员）"
+    echo -e "${GREEN}2.${NC}  选择其他用户"
     echo ""
     read -p "请选择 [1-2，默认: 1]: " user_choice
 
@@ -2125,10 +2121,10 @@ generate_subscription_with_user() {
 
     # 选择订阅类型（必须先选择类型，才能检查是否已存在）
     echo -e "${CYAN}选择订阅类型：${NC}"
-    echo -e "  ${GREEN}1.${NC} 通用订阅（Base64编码，支持V2Ray/Qv2ray等）"
-    echo -e "  ${GREEN}2.${NC} 原始订阅（纯文本，支持所有客户端）"
-    echo -e "  ${GREEN}3.${NC} Clash订阅（YAML格式，支持Clash系列）"
-    echo -e "  ${GREEN}4.${NC} sing-box订阅（JSON格式，支持sing-box客户端）"
+    echo -e "${GREEN}1.${NC}  通用订阅（Base64）"
+    echo -e "${GREEN}2.${NC}  原始订阅（纯文本）"
+    echo -e "${GREEN}3.${NC}  Clash订阅（YAML）"
+    echo -e "${GREEN}4.${NC}  sing-box订阅（JSON）"
     echo ""
     read -p "请选择 [1-4，默认: 1]: " sub_type_choice
     sub_type_choice=${sub_type_choice:-1}
@@ -2480,9 +2476,7 @@ generate_subscription_with_user() {
 
     # 显示结果
     echo ""
-    echo -e "${GREEN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${GREEN}║        订阅生成成功！                ║${NC}"
-    echo -e "${GREEN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "订阅生成成功！"
     echo ""
     echo -e "${CYAN}订阅信息：${NC}"
     echo -e "  订阅名称: ${YELLOW}$sub_name${NC}"
@@ -2584,9 +2578,7 @@ sync_subscription_database() {
 # 查看订阅列表
 show_subscription() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║          订阅列表                    ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "订阅列表"
     echo ""
 
     if [[ ! -d "$SUBSCRIPTION_DIR" ]]; then
@@ -2669,9 +2661,7 @@ show_subscription() {
 # 查看订阅链接(显示实际访问URL)
 show_subscription_links() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║          订阅链接查看                ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "订阅链接查看"
     echo ""
 
     # 先显示订阅列表
@@ -3005,9 +2995,7 @@ regenerate_subscription() {
     # 显示订阅信息
 
     echo ""
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║          订阅链接                    ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "订阅链接"
     echo ""
     echo -e "${GREEN}订阅名称:${NC} ${sub_name}"
     echo -e "${GREEN}订阅类型:${NC} ${sub_type}"
@@ -3086,15 +3074,13 @@ ensure_subscription_server_runtime() {
 
 config_subscription() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║          订阅配置                    ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "订阅配置"
     echo ""
 
-    echo -e "${GREEN}1.${NC} 设置订阅端口"
-    echo -e "${GREEN}2.${NC} 重启订阅服务"
-    echo -e "${GREEN}3.${NC} 查看订阅服务状态"
-    echo -e "${GREEN}4.${NC} 查看单个节点分享链接"
+    echo -e "${GREEN}1.${NC}  设置订阅端口"
+    echo -e "${GREEN}2.${NC}  重启订阅服务"
+    echo -e "${GREEN}3.${NC}  查看订阅服务状态"
+    echo -e "${GREEN}4.${NC}  查看单个节点分享链接"
     echo ""
 
     print_nav_options "true" "true"
@@ -3862,9 +3848,7 @@ menu_subscription() {
 # 查看所有订阅
 list_subscriptions() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║           订阅列表                   ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "订阅列表"
     echo ""
 
     local sub_db="${DATA_DIR}/subscriptions.json"
@@ -3906,9 +3890,7 @@ list_subscriptions() {
 # 删除订阅
 delete_subscription() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║           删除订阅                   ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "删除订阅"
     echo ""
 
     local sub_db="${DATA_DIR}/subscriptions.json"
@@ -4005,9 +3987,7 @@ delete_subscription() {
 # 查看单个用户的所有订阅
 show_user_subscriptions() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║        查看用户订阅链接              ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "查看用户订阅链接"
     echo ""
 
     if [[ ! -f "$USERS_FILE" ]]; then
@@ -4110,14 +4090,12 @@ show_user_subscriptions() {
 # 更新订阅菜单
 update_subscription_menu() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║           更新订阅                   ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "更新订阅"
     echo ""
 
     echo -e "${YELLOW}请选择更新方式：${NC}"
-    echo -e "${GREEN}1.${NC} 更新单个用户的所有订阅"
-    echo -e "${GREEN}2.${NC} 更新所有用户的所有订阅"
+    echo -e "${GREEN}1.${NC}  更新单个用户的所有订阅"
+    echo -e "${GREEN}2.${NC}  更新所有用户的所有订阅"
     echo ""
 
     print_nav_options "true" "true"
@@ -4237,15 +4215,13 @@ update_subscription_menu() {
 # 增强的删除订阅菜单
 delete_subscription_menu() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║           删除订阅                   ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "删除订阅"
     echo ""
 
     echo -e "${YELLOW}请选择删除方式：${NC}"
-    echo -e "${GREEN}1.${NC} 删除单个订阅（按序号）"
-    echo -e "${GREEN}2.${NC} 删除用户的所有订阅"
-    echo -e "${GREEN}3.${NC} 删除所有订阅"
+    echo -e "${GREEN}1.${NC}  删除单个订阅（按序号）"
+    echo -e "${GREEN}2.${NC}  删除用户的所有订阅"
+    echo -e "${GREEN}3.${NC}  删除所有订阅"
     echo ""
 
     print_nav_options "true" "true"
@@ -4417,14 +4393,12 @@ delete_subscription_menu() {
 # 查看节点链接菜单 - 支持查看单个或所有节点
 view_node_links_menu() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║           查看节点链接               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "查看节点链接"
     echo ""
 
     echo -e "${YELLOW}请选择查看方式：${NC}"
-    echo -e "${GREEN}1.${NC} 查看单个节点链接"
-    echo -e "${GREEN}2.${NC} 查看所有节点链接"
+    echo -e "${GREEN}1.${NC}  查看单个节点链接"
+    echo -e "${GREEN}2.${NC}  查看所有节点链接"
     echo ""
 
     read -p "请选择 (0返回): " view_choice
@@ -4451,9 +4425,7 @@ view_node_links_menu() {
 # 查看所有节点链接
 show_all_node_links() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         所有节点链接                 ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "所有节点链接"
     echo ""
 
     if [[ ! -f "$NODES_FILE" ]]; then
@@ -4504,14 +4476,12 @@ show_all_node_links() {
 # 查看订阅链接菜单 - 支持按用户或查看所有
 view_subscription_links_menu() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║           查看订阅链接               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "查看订阅链接"
     echo ""
 
     echo -e "${YELLOW}请选择查看方式：${NC}"
-    echo -e "${GREEN}1.${NC} 按用户查看订阅"
-    echo -e "${GREEN}2.${NC} 查看所有订阅"
+    echo -e "${GREEN}1.${NC}  按用户查看订阅"
+    echo -e "${GREEN}2.${NC}  查看所有订阅"
     echo ""
 
     read -p "请选择 (0返回): " view_choice

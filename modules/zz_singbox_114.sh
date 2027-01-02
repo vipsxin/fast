@@ -2164,9 +2164,7 @@ get_realtime_online_user_rows() {
 
 show_online_users() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}        当前在线用户"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "当前在线用户"
     echo ""
 
     if ! refresh_connection_snapshot; then

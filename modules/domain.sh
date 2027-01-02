@@ -110,9 +110,7 @@ set_default_domain() {
 # 伪装域名优选（延迟测试 + DNS 解析验证）
 test_best_reality_domains() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║    Reality 伪装域名智能优选测试     ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "Reality 伪装域名智能优选测试"
     echo ""
     echo -e "${YELLOW}测试说明：${NC}"
     echo -e "  ✓ 测试多个知名网站的连接延迟"
@@ -187,9 +185,7 @@ test_best_reality_domains() {
     fi
 
     # 显示优选结果
-    echo -e "${GREEN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${GREEN}║        优选结果 - 推荐域名          ║${NC}"
-    echo -e "${GREEN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "优选结果 - 推荐域名"
     echo ""
     echo -e "${CYAN}最佳域名:${NC} ${YELLOW}$best_domain${NC}"
     echo -e "${CYAN}延迟:${NC} ${YELLOW}${best_latency}ms${NC}"
@@ -252,7 +248,7 @@ test_best_reality_domains() {
 # 测试自定义域名
 test_custom_domain() {
     clear
-    echo -e "${CYAN}====== 测试自定义域名 ======${NC}"
+    ui_group "测试自定义域名"
     echo ""
 
     read -p "请输入要测试的域名: " domain
@@ -297,7 +293,7 @@ test_custom_domain() {
 # DNS 解析测试
 test_dns_resolution() {
     clear
-    echo -e "${CYAN}====== DNS 解析测试 ======${NC}"
+    ui_group "DNS 解析测试"
     echo ""
 
     read -p "请输入要测试的域名: " domain
@@ -322,7 +318,7 @@ test_dns_resolution() {
 # 添加自定义域名
 add_custom_domain() {
     clear
-    echo -e "${CYAN}====== 添加自定义域名 ======${NC}"
+    ui_group "添加自定义域名"
     echo ""
 
     read -p "请输入域名: " domain
@@ -420,7 +416,7 @@ delete_domain() {
 # 添加证书
 add_certificate() {
     clear
-    echo -e "${CYAN}====== 添加证书 ======${NC}"
+    ui_group "添加证书"
     echo ""
 
     read -p "请输入域名: " domain
@@ -575,7 +571,7 @@ delete_certificate() {
 # 查看默认伪装域名
 show_default_domain() {
     clear
-    echo -e "${CYAN}====== 默认伪装域名 ======${NC}"
+    ui_group "默认伪装域名"
     echo ""
     local default_domain=$(get_default_domain)
     echo -e "${GREEN}当前默认伪装域名:${NC} $default_domain"
@@ -585,7 +581,7 @@ show_default_domain() {
 # 手动设置默认伪装域名
 manual_set_default_domain() {
     clear
-    echo -e "${CYAN}====== 设置默认伪装域名 ======${NC}"
+    ui_group "设置默认伪装域名"
     echo ""
 
     # 显示当前默认域名
@@ -611,9 +607,7 @@ manual_set_default_domain() {
 # 服务器域名管理
 manage_server_domain() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      服务器域名管理                  ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "服务器域名管理"
     echo ""
 
     echo -e "${YELLOW}服务器域名用途：${NC}"
@@ -622,9 +616,9 @@ manage_server_domain() {
     echo -e "  • 客户端连接地址"
     echo ""
 
-    echo -e "${GREEN}1.${NC} 查看当前域名"
-    echo -e "${GREEN}2.${NC} 设置服务器域名"
-    echo -e "${GREEN}3.${NC} 测试域名解析"
+    echo -e "${GREEN}1.${NC}  查看当前域名"
+    echo -e "${GREEN}2.${NC}  设置服务器域名"
+    echo -e "${GREEN}3.${NC}  测试域名解析"
     echo ""
 
     print_nav_options "true" "true"
@@ -725,9 +719,7 @@ manage_server_domain() {
 # 自动优选并设置SNI域名
 auto_select_sni_domain() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║    自动优选 SNI 伪装域名             ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "自动优选 SNI 伪装域名"
     echo ""
 
     # 高质量域名列表（CDN节点多、稳定性高）
@@ -777,9 +769,7 @@ auto_select_sni_domain() {
     local best_latency=$(echo "$best_result" | awk '{print $1}')
     local best_domain=$(echo "$best_result" | awk '{print $2}')
 
-    echo -e "${GREEN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${GREEN}║        自动优选结果                  ║${NC}"
-    echo -e "${GREEN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "自动优选结果"
     echo ""
     echo -e "${CYAN}推荐域名:${NC} ${YELLOW}$best_domain${NC}"
     echo -e "${CYAN}延迟:${NC} ${YELLOW}${best_latency}ms${NC}"
@@ -807,10 +797,10 @@ auto_select_sni_domain() {
 
     # 自动设置或让用户选择
     echo -e "${YELLOW}选择方式：${NC}"
-    echo -e "${GREEN}1.${NC} 自动使用推荐域名 (${best_domain})"
-    echo -e "${GREEN}2.${NC} 从上述列表中选择"
-    echo -e "${GREEN}3.${NC} 手动输入其他域名"
-    echo -e "${GREEN}0.${NC} 取消设置"
+    echo -e "${GREEN}1.${NC}  自动使用推荐域名 (${best_domain})"
+    echo -e "${GREEN}2.${NC}  从上述列表中选择"
+    echo -e "${GREEN}3.${NC}  手动输入其他域名"
+    echo -e "${GREEN}0.${NC}  取消设置"
     echo ""
     read -p "请选择 [0-3, 默认: 1]: " choice
     choice=${choice:-1}
@@ -860,9 +850,7 @@ auto_select_sni_domain() {
 # SNI 伪装域名管理
 manage_sni_domain() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      SNI 伪装域名管理                ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "SNI 伪装域名管理"
     echo ""
 
     echo -e "${YELLOW}SNI (Server Name Indication) 说明：${NC}"
@@ -875,11 +863,11 @@ manage_sni_domain() {
     echo -e "${BLUE}当前默认 SNI 域名:${NC} ${YELLOW}$default_domain${NC}"
     echo ""
 
-    echo -e "${GREEN}1.${NC} 自动优选并设置 (推荐)"
-    echo -e "${GREEN}2.${NC} 手动设置 SNI 域名"
-    echo -e "${GREEN}3.${NC} 查看推荐域名列表"
-    echo -e "${GREEN}4.${NC} 测试域名可用性"
-    echo -e "${GREEN}5.${NC} 完整域名测试 (20+域名)"
+    echo -e "${GREEN}1.${NC}  自动优选并设置 (推荐)"
+    echo -e "${GREEN}2.${NC}  手动设置 SNI 域名"
+    echo -e "${GREEN}3.${NC}  查看推荐域名列表"
+    echo -e "${GREEN}4.${NC}  测试域名可用性"
+    echo -e "${GREEN}5.${NC}  完整域名测试 (20+域名)"
     echo ""
 
     print_nav_options "true" "true"
@@ -937,9 +925,7 @@ manage_sni_domain() {
 # Host 伪装域名管理
 manage_host_domain() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      Host 伪装域名管理               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "Host 伪装域名管理"
     echo ""
 
     echo -e "${YELLOW}Host 伪装域名说明：${NC}"
@@ -948,9 +934,9 @@ manage_host_domain() {
     echo -e "  • 与 SNI 可以不同"
     echo ""
 
-    echo -e "${GREEN}1.${NC} 查看当前 Host 域名"
-    echo -e "${GREEN}2.${NC} 设置 Host 域名"
-    echo -e "${GREEN}3.${NC} 测试 Host 可用性"
+    echo -e "${GREEN}1.${NC}  查看当前 Host 域名"
+    echo -e "${GREEN}2.${NC}  设置 Host 域名"
+    echo -e "${GREEN}3.${NC}  测试 Host 可用性"
     echo ""
 
     print_nav_options "true" "true"
@@ -1044,9 +1030,7 @@ domain_management_menu() {
 # 修改证书
 modify_certificate() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║          修改证书                    ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "修改证书"
     echo ""
 
     # 显示证书列表
@@ -1090,8 +1074,8 @@ modify_certificate() {
     echo ""
     echo -e "${CYAN}修改证书:${NC} $domain"
     echo ""
-    echo -e "${GREEN}1.${NC} 更新证书文件路径"
-    echo -e "${GREEN}2.${NC} 更新密钥文件路径"
+    echo -e "${GREEN}1.${NC}  更新证书文件路径"
+    echo -e "${GREEN}2.${NC}  更新密钥文件路径"
     echo ""
 
     print_nav_options "true" "true"
@@ -1148,9 +1132,7 @@ modify_certificate() {
 # 自动申请证书
 auto_apply_certificate() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      自动申请证书 (acme.sh)         ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "自动申请证书 (acme.sh)"
     echo ""
 
     echo -e "${YELLOW}支持的证书申请方式：${NC}"
@@ -1191,9 +1173,9 @@ auto_apply_certificate() {
 
     echo ""
     echo -e "${YELLOW}验证方式：${NC}"
-    echo -e "${GREEN}1.${NC} HTTP 验证（需要80端口）"
-    echo -e "${GREEN}2.${NC} DNS 验证（需要配置DNS API）"
-    echo -e "${GREEN}3.${NC} 独立模式（需要80端口临时使用）"
+    echo -e "${GREEN}1.${NC}  HTTP 验证（需要80端口）"
+    echo -e "${GREEN}2.${NC}  DNS 验证（需要配置DNS API）"
+    echo -e "${GREEN}3.${NC}  独立模式（需要80端口临时使用）"
     echo ""
     read -p "请选择验证方式 [1-3, 默认: 3]: " verify_method
     verify_method=${verify_method:-3}

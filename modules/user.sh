@@ -206,9 +206,7 @@ list_global_users() {
 # 添加全局用户（新架构）
 add_global_user() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      添加全局用户"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "添加全局用户"
     echo ""
 
     # 输入用户名
@@ -320,9 +318,7 @@ show_user_detail() {
     local username=$1
 
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      用户详情"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "用户详情"
     echo ""
 
     # 获取用户信息
@@ -422,9 +418,7 @@ show_user_detail() {
 # 删除单个用户（新增函数）
 delete_single_user() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      删除用户"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "删除用户"
     echo ""
 
     list_global_users
@@ -489,9 +483,7 @@ delete_single_user() {
 # 删除全局用户（新架构）
 delete_global_user() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      删除全局用户"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "删除全局用户"
     echo ""
 
     list_global_users
@@ -556,7 +548,7 @@ delete_global_user() {
 # 添加用户
 add_user() {
     clear
-    echo -e "${CYAN}====== 添加用户 ======${NC}"
+    ui_group "添加用户"
 
     # 显示可用节点
     print_info "当前可用节点："
@@ -919,9 +911,7 @@ check_all_user_limits() {
     [[ -t 1 ]] && clear
     USER_LIMITS_CHANGED=false
     begin_data_transaction || return 1
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      用户限制综合检查"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "用户限制综合检查"
     echo ""
 
     # 先检查有效期
@@ -965,16 +955,14 @@ check_all_user_limits() {
 view_users_menu() {
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║${NC}      查看用户"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "查看用户"
         echo ""
 
         # 显示用户列表
         list_global_users
 
         echo ""
-        echo -e "${GREEN}1.${NC} 查看单个用户详情"
+        echo -e "${GREEN}1.${NC}  查看单个用户详情"
         echo ""
 
         print_nav_options "true" "true"
@@ -1011,17 +999,15 @@ view_users_menu() {
 modify_user_menu() {
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║${NC}      修改用户"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "修改用户"
         echo ""
 
         # 显示用户列表
         list_global_users
 
         echo ""
-        echo -e "${GREEN}1.${NC} 修改用户基础信息"
-        echo -e "${GREEN}2.${NC} 修改用户绑定节点"
+        echo -e "${GREEN}1.${NC}  修改用户基础信息"
+        echo -e "${GREEN}2.${NC}  修改用户绑定节点"
         echo ""
 
         print_nav_options "true" "true"
@@ -1053,9 +1039,7 @@ modify_user_menu() {
 # 修改用户基础信息
 modify_user_basic_info() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      修改用户基础信息"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "修改用户基础信息"
     echo ""
 
     list_global_users
@@ -1100,9 +1084,7 @@ modify_user_basic_info() {
         fi
 
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║      修改用户: $username                ${NC}"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "修改用户: $username                ${NC}"
         echo ""
         echo -e "${CYAN}当前信息：${NC}"
         echo -e "  用户名: ${YELLOW}$username${NC}"
@@ -1110,9 +1092,9 @@ modify_user_basic_info() {
         echo -e "  邮箱: ${YELLOW}$current_email${NC}"
         echo -e "  状态: $status_display"
         echo ""
-        echo -e "${GREEN}1.${NC} 修改密码"
-        echo -e "${GREEN}2.${NC} 修改邮箱"
-        echo -e "${GREEN}3.${NC} 修改状态"
+        echo -e "${GREEN}1.${NC}  修改密码"
+        echo -e "${GREEN}2.${NC}  修改邮箱"
+        echo -e "${GREEN}3.${NC}  修改状态"
         echo ""
 
         print_nav_options "true" "true"
@@ -1189,9 +1171,9 @@ modify_user_basic_info() {
                 echo ""
                 echo -e "${CYAN}当前状态: $status_display${NC}"
                 echo ""
-                echo -e "${GREEN}1.${NC} 启用"
-                echo -e "${GREEN}2.${NC} 禁用"
-                echo -e "${GREEN}0.${NC} 取消"
+                echo -e "${GREEN}1.${NC}  启用"
+                echo -e "${GREEN}2.${NC}  禁用"
+                echo -e "${GREEN}0.${NC}  取消"
                 echo ""
                 read -p "请选择: " status_choice
 
@@ -1247,9 +1229,7 @@ modify_user_basic_info() {
 modify_user_bindings() {
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║${NC}      修改用户绑定节点"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "修改用户绑定节点"
         echo ""
 
         list_global_users
@@ -1292,8 +1272,8 @@ modify_user_bindings() {
         fi
 
         echo ""
-        echo -e "${GREEN}1.${NC} 添加绑定节点"
-        echo -e "${GREEN}2.${NC} 移除绑定节点"
+        echo -e "${GREEN}1.${NC}  添加绑定节点"
+        echo -e "${GREEN}2.${NC}  移除绑定节点"
         echo ""
 
         print_nav_options "true" "true"
@@ -1327,9 +1307,7 @@ add_user_node_bindings() {
     local username=$2
 
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      添加绑定节点"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "添加绑定节点"
     echo ""
     echo -e "${CYAN}用户：${YELLOW}$username${NC}"
     echo ""
@@ -1453,9 +1431,7 @@ remove_user_node_bindings() {
     local username=$2
 
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      移除绑定节点"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "移除绑定节点"
     echo ""
     echo -e "${CYAN}用户：${YELLOW}$username${NC}"
     echo ""
@@ -1528,9 +1504,7 @@ remove_user_node_bindings() {
 # 批量删除用户
 delete_users_batch() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      批量删除用户"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "批量删除用户"
     echo ""
 
     list_global_users

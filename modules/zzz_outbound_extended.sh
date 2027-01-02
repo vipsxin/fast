@@ -683,7 +683,7 @@ outbound_management_menu() {
     local choice protocol_choice
     while true; do
         clear
-        print_header "出站规则管理（sing-box 稳定版）"
+        print_header "出站规则管理"
         show_outbound_status
         echo "1. 查看  2. 添加  3. 应用到节点  4. 恢复直连  5. 修改  6. 删除  7. 一致性检查  0. 返回"
         read -p "请选择 [0-7]: " choice

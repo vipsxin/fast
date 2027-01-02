@@ -359,9 +359,7 @@ remove_temp_tunnel_info() {
 # 启动临时 Argo 隧道
 start_temp_argo_tunnel() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       启动临时 Argo 隧道            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "启动临时 Argo 隧道"
     echo ""
 
     # 检查 cloudflared 是否安装
@@ -378,8 +376,8 @@ start_temp_argo_tunnel() {
     # 询问是直接指定端口还是选择节点
     echo ""
     echo -e "${YELLOW}隧道配置方式：${NC}"
-    echo -e "${GREEN}1.${NC} 选择已有节点（推荐）"
-    echo -e "${GREEN}2.${NC} 手动指定端口"
+    echo -e "${GREEN}1.${NC}  选择已有节点（推荐）"
+    echo -e "${GREEN}2.${NC}  手动指定端口"
     echo ""
     read -p "请选择 [1-2]: " config_choice
 
@@ -523,9 +521,7 @@ start_temp_argo_tunnel() {
 # 查看临时隧道状态
 list_temp_argo_tunnels() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       临时 Argo 隧道列表            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "临时 Argo 隧道列表"
     echo ""
 
     local pids=$(pgrep -f "cloudflared tunnel --url")
@@ -565,9 +561,7 @@ list_temp_argo_tunnels() {
 # 停止临时隧道
 stop_temp_argo_tunnel() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       停止临时 Argo 隧道            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "停止临时 Argo 隧道"
     echo ""
 
     local pids=$(pgrep -f "cloudflared tunnel --url")
@@ -578,7 +572,7 @@ stop_temp_argo_tunnel() {
 
     echo -e "${YELLOW}运行中的临时隧道：${NC}"
     echo ""
-    echo -e "${GREEN}0.${NC} 停止所有隧道"
+    echo -e "${GREEN}0.${NC}  停止所有隧道"
 
     local count=0
     local pid_array=()
@@ -618,9 +612,7 @@ stop_temp_argo_tunnel() {
 # 创建专用 Argo 隧道
 create_dedicated_argo_tunnel() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║     创建专用 Argo 隧道（需CF账号）  ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "创建专用 Argo 隧道"
     echo ""
 
     # 检查 cloudflared
@@ -664,7 +656,7 @@ create_dedicated_argo_tunnel() {
             fi
             ((index++))
         done
-        echo -e "${GREEN}0.${NC} 新增授权"
+        echo -e "${GREEN}0.${NC}  新增授权"
         echo ""
 
         read -p "请选择授权 [0-$auth_count]: " auth_choice
@@ -820,7 +812,7 @@ create_dedicated_argo_tunnel() {
                 ((index++))
             done
 
-            echo -e "${GREEN}0.${NC} 手动输入端口"
+            echo -e "${GREEN}0.${NC}  手动输入端口"
             echo ""
             read -p "请选择 [0-$(echo "$nodes" | wc -l)]: " node_choice
 
@@ -1007,9 +999,7 @@ bind_tunnel_to_node() {
     local tunnel_domain=$2
 
     echo ""
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       关联隧道到节点                ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "关联隧道到节点"
     echo ""
 
     # 检查 nodes.json 是否存在
@@ -1085,9 +1075,7 @@ bind_tunnel_to_node() {
 # 列出专用隧道
 list_dedicated_argo_tunnels() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       专用 Argo 隧道列表            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "专用 Argo 隧道列表"
     echo ""
 
     # 从配置文件列出隧道
@@ -1123,9 +1111,7 @@ list_dedicated_argo_tunnels() {
 # 查看 cloudflared 服务日志
 view_cloudflared_logs() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      查看 cloudflared 服务日志       ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "查看 cloudflared 服务日志"
     echo ""
 
     if [[ ! -f "$CLOUDFLARED_BIN" ]]; then
@@ -1175,9 +1161,7 @@ view_cloudflared_logs() {
 # 诊断隧道连接问题
 diagnose_tunnel_connection() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║     Argo 隧道连接诊断工具           ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "Argo 隧道连接诊断工具"
     echo ""
 
     if [[ ! -f "$CLOUDFLARED_BIN" ]]; then
@@ -1227,9 +1211,7 @@ diagnose_tunnel_connection() {
     local sel_type=$(echo "$selected_info" | cut -d'|' -f5)
 
     echo ""
-    echo -e "${CYAN}╔═══════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║                    开始诊断                               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════════════════════════╝${NC}"
+    ui_title "开始诊断"
     echo ""
     echo -e "${YELLOW}节点信息：${NC}"
     echo -e "  端口: $sel_port"
@@ -1339,9 +1321,7 @@ diagnose_tunnel_connection() {
     fi
 
     # 诊断总结
-    echo -e "${CYAN}╔═══════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║                    诊断总结                               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════════════════════════╝${NC}"
+    ui_title "诊断总结"
     echo ""
 
     if [[ $issues_found -eq 0 ]]; then
@@ -1366,9 +1346,7 @@ diagnose_tunnel_connection() {
 # 重启 cloudflared 服务
 restart_cloudflared_service() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║     重启 cloudflared 服务            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "重启 cloudflared 服务"
     echo ""
 
     if [[ ! -f "$CLOUDFLARED_BIN" ]]; then
@@ -1396,7 +1374,7 @@ restart_cloudflared_service() {
         ((index++))
     done <<< "$services"
 
-    echo -e "${GREEN}0.${NC} 重启所有服务"
+    echo -e "${GREEN}0.${NC}  重启所有服务"
     echo ""
     read -p "请选择要重启的服务编号 [0-$((index-1))]: " service_choice
 
@@ -1446,9 +1424,7 @@ restart_cloudflared_service() {
 # 管理隧道节点绑定
 manage_tunnel_node_binding() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║    管理隧道-节点绑定关系            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "管理隧道-节点绑定关系"
     echo ""
 
     # 检查节点文件
@@ -1459,9 +1435,9 @@ manage_tunnel_node_binding() {
     fi
 
     echo -e "${YELLOW}请选择操作：${NC}"
-    echo -e "${GREEN}1.${NC} 绑定隧道到节点"
-    echo -e "${GREEN}2.${NC} 查看节点绑定状态"
-    echo -e "${GREEN}3.${NC} 解除节点绑定"
+    echo -e "${GREEN}1.${NC}  绑定隧道到节点"
+    echo -e "${GREEN}2.${NC}  查看节点绑定状态"
+    echo -e "${GREEN}3.${NC}  解除节点绑定"
     echo ""
     read -p "请选择 [1-3]: " action
 
@@ -1469,7 +1445,7 @@ manage_tunnel_node_binding() {
         1)
             # 列出所有可用隧道（临时+专用）
             echo ""
-            echo -e "${YELLOW}━━━━━━━ 可用隧道列表 ━━━━━━━${NC}"
+            ui_group "可用隧道列表"
             echo ""
 
             # 如果有多个授权，先让用户选择
@@ -1498,7 +1474,7 @@ manage_tunnel_node_binding() {
                     fi
                     ((auth_index++))
                 done
-                echo -e "${GREEN}0.${NC} 显示所有授权的隧道"
+                echo -e "${GREEN}0.${NC}  显示所有授权的隧道"
                 echo ""
 
                 read -p "请选择授权 [0-$auth_count]: " auth_choice
@@ -1778,9 +1754,7 @@ manage_tunnel_node_binding() {
 # 删除专用隧道
 delete_dedicated_argo_tunnel() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       删除专用 Argo 隧道            ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "删除专用 Argo 隧道"
     echo ""
 
     # 从配置文件列出隧道
@@ -2012,9 +1986,7 @@ get_cf_auth_tunnels() {
 # 新增 Cloudflare 授权
 add_cf_auth() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      新增 Cloudflare 授权           ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "新增 Cloudflare 授权"
     echo ""
 
     if [[ ! -f "$CLOUDFLARED_BIN" ]]; then
@@ -2143,9 +2115,7 @@ add_cf_auth() {
 # 查看所有授权
 list_cf_auths() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║    Cloudflare 授权列表              ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "Cloudflare 授权列表"
     echo ""
 
     init_cf_auth_file
@@ -2214,9 +2184,7 @@ list_cf_auths() {
 # 删除指定授权
 delete_cf_auth() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      删除 Cloudflare 授权           ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "删除 Cloudflare 授权"
     echo ""
 
     init_cf_auth_file
@@ -2310,14 +2278,12 @@ delete_cf_auth() {
 manage_cf_auth() {
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║    Cloudflare 授权管理              ║${NC}"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "Cloudflare 授权管理"
         echo ""
-        echo -e "${GREEN}1.${NC} 查看所有授权"
-        echo -e "${GREEN}2.${NC} 新增授权"
-        echo -e "${GREEN}3.${NC} 删除授权"
-        echo -e "${GREEN}0.${NC} 返回"
+        echo -e "${GREEN}1.${NC}  查看所有授权"
+        echo -e "${GREEN}2.${NC}  新增授权"
+        echo -e "${GREEN}3.${NC}  删除授权"
+        echo -e "${GREEN}0.${NC}  返回"
         echo ""
 
         read -p "请选择 [0-3]: " choice
@@ -2381,9 +2347,7 @@ save_wgcf_version() {
 # 安装 wgcf
 install_wgcf() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         安装 wgcf (WARP)             ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "安装 wgcf (WARP)"
     echo ""
 
     # ========================================
@@ -2583,9 +2547,7 @@ install_wgcf() {
 # 注册 WARP 账号
 register_warp() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       注册 WARP 账号                ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "注册 WARP 账号"
     echo ""
 
     if [[ ! -f "$WGCF_BIN" ]]; then
@@ -2629,9 +2591,7 @@ register_warp() {
 # 生成 WireGuard 配置
 generate_warp_config() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║    生成 WARP WireGuard 配置          ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "生成 WARP WireGuard 配置"
     echo ""
 
     if [[ ! -f "$WGCF_BIN" ]]; then
@@ -2664,9 +2624,7 @@ generate_warp_config() {
 # 启动 WARP 连接
 start_warp() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         启动 WARP 连接               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "启动 WARP 连接"
     echo ""
 
     # 检查 root 权限
@@ -2836,9 +2794,7 @@ start_warp() {
 # 停止 WARP 连接
 stop_warp() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         停止 WARP 连接               ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "停止 WARP 连接"
     echo ""
 
     # 检查 root 权限
@@ -2866,9 +2822,7 @@ stop_warp() {
 # 将WARP关联到节点（作为出站）
 bind_warp_to_node() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║    将WARP关联到节点（出站）         ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "将WARP关联到节点（出站）"
     echo ""
 
     # 检查WARP是否配置
@@ -2958,9 +2912,7 @@ bind_warp_to_node() {
 # 解除WARP与节点的关联
 unbind_warp_from_node() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║       解除WARP节点关联              ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "解除WARP节点关联"
     echo ""
 
     local nodes_file="${DATA_DIR}/nodes.json"
@@ -3026,9 +2978,7 @@ unbind_warp_from_node() {
 # WARP 系统诊断
 warp_diagnose() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║      WARP 系统诊断                   ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "WARP 系统诊断"
     echo ""
 
     # 1. 检查 root 权限
@@ -3170,9 +3120,7 @@ warp_diagnose() {
 # 查看 WARP 状态
 warp_status() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         WARP 状态                    ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "WARP 状态"
     echo ""
 
     # 检查 wgcf 安装状态
@@ -3225,9 +3173,7 @@ warp_status() {
 # 卸载 wgcf
 uninstall_wgcf() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║         卸载 wgcf                    ║${NC}"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "卸载 wgcf"
     echo ""
 
     print_warning "确认要卸载 wgcf 吗？"
@@ -3260,22 +3206,20 @@ uninstall_wgcf() {
 menu_argo_tunnel() {
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║       Argo 隧道管理                  ║${NC}"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "Argo 隧道管理"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 临时隧道（无需CF账号） ━━━━━━━${NC}"
+        ui_group "临时隧道（无需CF账号）"
         echo -e "${GREEN}1.${NC}  启动临时隧道"
         echo -e "${GREEN}2.${NC}  查看临时隧道"
         echo -e "${GREEN}3.${NC}  停止临时隧道"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 专用隧道（需要CF账号） ━━━━━━━${NC}"
+        ui_group "专用隧道（需要CF账号）"
         echo -e "${GREEN}4.${NC}  创建专用隧道"
         echo -e "${GREEN}5.${NC}  查看专用隧道"
         echo -e "${GREEN}6.${NC}  删除专用隧道"
         echo -e "${GREEN}7.${NC}  CF授权管理"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 系统管理 ━━━━━━━${NC}"
+        ui_group "系统管理"
         echo -e "${GREEN}8.${NC}  管理隧道-节点绑定"
         echo -e "${GREEN}9.${NC}  查看服务日志"
         echo -e "${GREEN}10.${NC} 重启 cloudflared"
@@ -3313,26 +3257,24 @@ menu_argo_tunnel() {
 menu_warp_tunnel() {
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║    WARP 隧道管理 (wgcf)             ║${NC}"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "WARP 隧道管理 (wgcf)"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 安装配置 ━━━━━━━${NC}"
+        ui_group "安装配置"
         echo -e "${GREEN}1.${NC}  安装 wgcf"
         echo -e "${GREEN}2.${NC}  注册 WARP 账号"
         echo -e "${GREEN}3.${NC}  生成 WireGuard 配置"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 连接管理 ━━━━━━━${NC}"
+        ui_group "连接管理"
         echo -e "${GREEN}4.${NC}  启动 WARP 连接"
         echo -e "${GREEN}5.${NC}  停止 WARP 连接"
         echo -e "${GREEN}6.${NC}  查看 WARP 状态"
         echo -e "${GREEN}7.${NC}  系统诊断（排查问题）"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 节点关联 ━━━━━━━${NC}"
+        ui_group "节点关联"
         echo -e "${GREEN}8.${NC}  关联WARP到节点（作为出站）"
         echo -e "${GREEN}9.${NC}  解除WARP节点关联"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 系统管理 ━━━━━━━${NC}"
+        ui_group "系统管理"
         echo -e "${GREEN}10.${NC} 卸载 wgcf"
         echo ""
 

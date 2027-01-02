@@ -1095,10 +1095,10 @@ delete_port_hopping() {
 
         echo ""
         echo -e "${CYAN}删除选项:${NC}"
-        echo -e "${GREEN}1.${NC} 按序号删除（单个或多个，如: 1 或 1,3,5 或 1-5）"
-        echo -e "${GREEN}2.${NC} 按端口范围删除"
-        echo -e "${GREEN}3.${NC} 按目标端口删除"
-        echo -e "${GREEN}4.${NC} 删除所有规则"
+        echo -e "${GREEN}1.${NC}  按序号删除（如1,3或1-5）"
+        echo -e "${GREEN}2.${NC}  按端口范围删除"
+        echo -e "${GREEN}3.${NC}  按目标端口删除"
+        echo -e "${GREEN}4.${NC}  删除所有规则"
         echo ""
 
         print_nav_options "true" "true"
@@ -1440,8 +1440,8 @@ modify_port_hopping() {
     echo ""
 
     echo -e "${CYAN}修改选项:${NC}"
-    echo -e "${GREEN}1.${NC} 修改源端口范围"
-    echo -e "${GREEN}2.${NC} 修改目标端口"
+    echo -e "${GREEN}1.${NC}  修改源端口范围"
+    echo -e "${GREEN}2.${NC}  修改目标端口"
     echo ""
 
     print_nav_options "true" "true"

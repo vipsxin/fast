@@ -428,7 +428,7 @@ save_node_and_bind_admin() {
 
 # 测试 Reality 密钥生成（调试用）
 test_reality_keygen() {
-    echo -e "${CYAN}====== Reality 密钥生成测试 ======${NC}"
+    ui_group "Reality 密钥生成测试"
     echo ""
 
     # 检查 sing-box 路径
@@ -935,7 +935,7 @@ generate_vless_reality_share() {
 # 添加 VLESS 节点（非Reality）
 add_vless_node() {
     clear
-    echo -e "${CYAN}====== 添加 VLESS 节点 ======${NC}"
+    ui_group "添加 VLESS 节点"
 
     # 输入配置
     read -p "请输入端口 [默认: 443]: " port
@@ -1071,7 +1071,7 @@ add_vless_node() {
 # 添加 VMess 节点
 add_vmess_node() {
     clear
-    echo -e "${CYAN}====== 添加 VMess 节点 ======${NC}"
+    ui_group "添加 VMess 节点"
 
     read -p "请输入端口 [默认: 10086]: " port
     port=${port:-10086}
@@ -1219,7 +1219,7 @@ add_vmess_node() {
 # 添加 Trojan 节点
 add_trojan_node() {
     clear
-    echo -e "${CYAN}====== 添加 Trojan 节点 ======${NC}"
+    ui_group "添加 Trojan 节点"
 
     read -p "请输入端口 [默认: 443]: " port
     port=${port:-443}
@@ -1316,7 +1316,7 @@ add_trojan_node() {
 # 添加 Shadowsocks 节点
 add_shadowsocks_node() {
     clear
-    echo -e "${CYAN}====== 添加 Shadowsocks 节点 ======${NC}"
+    ui_group "添加 Shadowsocks 节点"
 
     read -p "请输入端口 [默认: 8388]: " port
     port=${port:-8388}
@@ -1643,9 +1643,7 @@ show_node_detail() {
     local port=$1
 
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      节点详情"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "节点详情"
     echo ""
 
     # 获取节点信息
@@ -1752,9 +1750,7 @@ show_node_detail() {
 # 修改节点配置（整合了绑定用户功能）
 modify_node_config() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      修改节点配置"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "修改节点配置"
     echo ""
 
     list_nodes
@@ -1777,9 +1773,9 @@ modify_node_config() {
 
     echo ""
     echo -e "${CYAN}可修改的项目：${NC}"
-    echo -e "${GREEN}1.${NC} 修改端口"
-    echo -e "${GREEN}2.${NC} 绑定用户到此节点"
-    echo -e "${GREEN}3.${NC} 从节点解绑用户"
+    echo -e "${GREEN}1.${NC}  修改端口"
+    echo -e "${GREEN}2.${NC}  绑定用户到此节点"
+    echo -e "${GREEN}3.${NC}  从节点解绑用户"
     echo ""
 
     print_nav_options "true" "true"
@@ -1932,9 +1928,7 @@ modify_node_config() {
 # 删除单个节点
 delete_single_node() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      删除节点"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "删除节点"
     echo ""
 
     list_nodes
@@ -2062,9 +2056,7 @@ remove_inbound_from_config() {
 # 批量删除节点
 batch_delete_nodes() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}          批量删除节点"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "批量删除节点"
     echo ""
 
     # 引入选择器
@@ -2163,9 +2155,7 @@ batch_delete_nodes() {
 # 批量启用/禁用节点
 batch_toggle_nodes() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}      批量启用/禁用节点"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "批量启用/禁用节点"
     echo ""
 
     # 引入选择器
@@ -2266,9 +2256,7 @@ batch_toggle_nodes() {
 # 批量修改端口
 batch_modify_ports() {
     clear
-    echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-    echo -e "${CYAN}║${NC}          批量修改端口"
-    echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+    ui_title "批量修改端口"
     echo ""
 
     list_nodes
@@ -2363,7 +2351,7 @@ batch_modify_ports() {
 # 添加 HTTP 入站节点
 add_http_inbound_node() {
     clear
-    echo -e "${CYAN}====== 添加 HTTP 入站节点 ======${NC}"
+    ui_group "添加 HTTP 入站节点"
     echo ""
 
     echo -e "${YELLOW}HTTP 入站说明：${NC}"
@@ -2429,7 +2417,7 @@ add_http_inbound_node() {
 # 添加 SOCKS 入站节点
 add_socks_inbound_node() {
     clear
-    echo -e "${CYAN}====== 添加 SOCKS 入站节点 ======${NC}"
+    ui_group "添加 SOCKS 入站节点"
     echo ""
 
     echo -e "${YELLOW}SOCKS 入站说明：${NC}"
@@ -2624,7 +2612,7 @@ add_snell_node() {
 # 添加 Hysteria2 节点
 add_hysteria2_node() {
     clear
-    echo -e "${CYAN}====== 添加 Hysteria2 节点 ======${NC}"
+    ui_group "添加 Hysteria2 节点"
     echo ""
 
     echo -e "${YELLOW}Hysteria2 说明：${NC}"
@@ -2781,7 +2769,7 @@ ${CYAN}端口跳跃配置（可选）：${NC}"
 # 添加 TUIC 节点
 add_tuic_node() {
     clear
-    echo -e "${CYAN}====== 添加 TUIC 节点 ======${NC}"
+    ui_group "添加 TUIC 节点"
     echo ""
 
     echo -e "${YELLOW}TUIC 说明：${NC}"
@@ -2898,7 +2886,7 @@ add_tuic_node() {
 # 添加 Naive 节点
 add_naive_node() {
     clear
-    echo -e "${CYAN}====== 添加 Naive 节点 ======${NC}"
+    ui_group "添加 Naive 节点"
     echo ""
 
     echo -e "${YELLOW}Naive 说明：${NC}"
@@ -2980,7 +2968,7 @@ add_naive_node() {
 # 添加 Mixed 代理节点
 add_mixed_node() {
     clear
-    echo -e "${CYAN}====== 添加 Mixed 代理节点 ======${NC}"
+    ui_group "添加 Mixed 代理节点"
     echo ""
 
     echo -e "${YELLOW}Mixed 代理说明：${NC}"
@@ -3027,7 +3015,7 @@ add_mixed_node() {
 # 添加 AnyTLS 节点
 add_anytls_node() {
     clear
-    echo -e "${CYAN}====== 添加 AnyTLS 节点 ======${NC}"
+    ui_group "添加 AnyTLS 节点"
     echo ""
 
     echo -e "${YELLOW}AnyTLS 说明：${NC}"
@@ -3669,9 +3657,9 @@ quick_setup_argo_vless_ws() {
     echo -e "${BLUE}步骤 3/4: Host 头伪装配置${NC}"
     echo -e "${YELLOW}Host 头伪装可以提高直连时的隐蔽性${NC}"
     echo -e "${YELLOW}伪装域名选项：${NC}"
-    echo -e "  ${GREEN}1.${NC} 使用默认域名 (www.cloudflare.com)"
-    echo -e "  ${GREEN}2.${NC} 自动优选最佳域名（延迟测试）"
-    echo -e "  ${GREEN}3.${NC} 手动输入域名"
+    echo -e "${GREEN}1.${NC}  默认域名(www.cloudflare.com)"
+    echo -e "${GREEN}2.${NC}  自动优选最佳域名（延迟测试）"
+    echo -e "${GREEN}3.${NC}  手动输入域名"
     echo ""
     read -p "请选择 [1-3，默认: 2]: " host_choice
     host_choice=${host_choice:-2}
@@ -3734,9 +3722,9 @@ quick_setup_argo_vless_ws() {
     # 步骤 4/4: Argo 隧道配置
     echo -e "${BLUE}步骤 4/4: Argo 隧道配置${NC}"
     echo -e "${YELLOW}Argo 隧道选项：${NC}"
-    echo -e "  ${GREEN}1.${NC} 临时隧道（无需CF账号，域名会变化）"
-    echo -e "  ${GREEN}2.${NC} 专用隧道（需要CF账号，固定域名）"
-    echo -e "  ${GREEN}3.${NC} 不使用Argo（仅本地节点）"
+    echo -e "${GREEN}1.${NC}  临时隧道（域名会变）"
+    echo -e "${GREEN}2.${NC}  专用隧道（需要CF账号，固定域名）"
+    echo -e "${GREEN}3.${NC}  不使用Argo（仅本地节点）"
     echo ""
     read -p "请选择 [1-3，默认: 1]: " argo_choice
     argo_choice=${argo_choice:-1}
@@ -3960,7 +3948,7 @@ quick_setup_argo_vless_ws() {
                         tunnel_map[$tunnel_index]="$tname|$domain"
                         ((tunnel_index++))
                     done
-                    echo -e "${GREEN}0.${NC} 创建新的专用隧道"
+                    echo -e "${GREEN}0.${NC}  创建新的专用隧道"
                     echo ""
 
                     read -p "请选择 [0-$((tunnel_index-1))]: " tunnel_choice
@@ -4154,14 +4142,12 @@ EOF
 menu_quick_setup() {
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║${NC}        快速搭建节点"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "快速搭建节点"
         echo ""
-        echo -e "${YELLOW}━━━━━━━ 一键快速搭建 ━━━━━━━${NC}"
-        echo -e "${GREEN}1.${NC}  VLESS + Reality       - 无需证书，抗审查"
-        echo -e "${GREEN}2.${NC}  Hysteria2             - 高性能 QUIC 协议"
-        echo -e "${GREEN}3.${NC}  Argo+VLESS+WS         - 隐藏IP，快速部署"
+        ui_group "一键快速搭建"
+        echo -e "${GREEN}1.${NC}  VLESS+Reality 免证书"
+        echo -e "${GREEN}2.${NC}  Hysteria2 高性能QUIC"
+        echo -e "${GREEN}3.${NC}  Argo+VLESS+WS 隐藏IP"
         echo ""
 
         print_nav_options "true" "true"

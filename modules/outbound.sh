@@ -270,9 +270,7 @@ get_outbound_type_name() {
 #================================================================
 add_http_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 HTTP 出站                  ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 HTTP 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}HTTP 出站说明：${OUTBOUND_NC}"
@@ -367,9 +365,7 @@ add_http_outbound() {
 #================================================================
 add_socks_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 SOCKS 出站                 ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 SOCKS 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}SOCKS 出站说明：${OUTBOUND_NC}"
@@ -464,9 +460,7 @@ add_socks_outbound() {
 #================================================================
 add_vless_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 VLESS 出站                 ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 VLESS 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}VLESS 出站说明：${OUTBOUND_NC}"
@@ -572,9 +566,7 @@ add_vless_outbound() {
 #================================================================
 add_vmess_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 VMess 出站                 ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 VMess 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}VMess 出站说明：${OUTBOUND_NC}"
@@ -670,9 +662,7 @@ add_vmess_outbound() {
 #================================================================
 add_trojan_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 Trojan 出站                ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 Trojan 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}Trojan 出站说明：${OUTBOUND_NC}"
@@ -747,9 +737,7 @@ add_trojan_outbound() {
 #================================================================
 add_shadowsocks_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 Shadowsocks 出站           ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 Shadowsocks 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}Shadowsocks 出站说明：${OUTBOUND_NC}"
@@ -848,9 +836,7 @@ add_shadowsocks_outbound() {
 #================================================================
 add_hysteria2_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 Hysteria2 出站             ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 Hysteria2 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}Hysteria2 出站说明：${OUTBOUND_NC}"
@@ -949,9 +935,7 @@ add_hysteria2_outbound() {
 #================================================================
 add_tuic_outbound() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      添加 TUIC 出站                  ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "添加 TUIC 出站"
     echo ""
 
     echo -e "${OUTBOUND_YELLOW}TUIC 出站说明：${OUTBOUND_NC}"
@@ -1165,9 +1149,7 @@ prompt_bind_outbound_to_node() {
 #================================================================
 apply_outbound_to_node() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      应用出站规则                    ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "应用出站规则"
     echo ""
 
     # 检查是否有出站规则
@@ -1266,9 +1248,7 @@ apply_outbound_to_node() {
 #================================================================
 disable_outbound_from_node() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      禁用出站规则                    ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "禁用出站规则"
     echo ""
 
     # 检查节点文件
@@ -1355,9 +1335,7 @@ disable_outbound_from_node() {
 #================================================================
 list_outbounds() {
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║          出站规则列表                ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "出站规则列表"
     echo ""
 
     init_outbound_file
@@ -1567,9 +1545,7 @@ modify_outbound() {
     local protocol=$(echo "$outbound" | jq -r '.type')
 
     clear
-    echo -e "${OUTBOUND_CYAN}╔═══════════════════════════════════════╗${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}║      修改出站规则: ${OUTBOUND_YELLOW}$tag${OUTBOUND_CYAN}         ║${OUTBOUND_NC}"
-    echo -e "${OUTBOUND_CYAN}╚═══════════════════════════════════════╝${OUTBOUND_NC}"
+    ui_title "修改出站规则: ${OUTBOUND_YELLOW}$tag${OUTBOUND_CYAN}"
     echo ""
     echo -e "${OUTBOUND_GREEN}1.${OUTBOUND_NC} 修改标签"
     echo -e "${OUTBOUND_GREEN}2.${OUTBOUND_NC} 修改 Mux 配置"

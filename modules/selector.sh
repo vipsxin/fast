@@ -229,9 +229,7 @@ show_list() {
 
     while true; do
         clear
-        echo -e "${CYAN}╔═══════════════════════════════════════╗${NC}"
-        echo -e "${CYAN}║  $title${NC}"
-        echo -e "${CYAN}╚═══════════════════════════════════════╝${NC}"
+        ui_title "$title${NC}"
         echo ""
 
         local start=$(( (current_page - 1) * page_size ))
