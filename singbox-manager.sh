@@ -404,26 +404,26 @@ menu_node_add() {
 
         print_section_start
         print_menu_info "  ${YELLOW}🚀 快速搭建（推荐）${NC}" ""
-        print_menu_item "Q" "快速搭建" " - 一键配置常用节点"
+        print_menu_item "Q" "快速搭建" " 常用节点"
         print_divider
         print_menu_info "  ${YELLOW}主流代理协议${NC}" ""
-        print_menu_item "1" "VLESS" " - 通用代理（支持 XTLS）"
-        print_menu_item "2" "VMess" " - V2Ray 经典协议"
-        print_menu_item "3" "Trojan" " - TLS 伪装代理"
+        print_menu_item "1" "VLESS" " 支持XTLS"
+        print_menu_item "2" "VMess" " 经典协议"
+        print_menu_item "3" "Trojan" " TLS伪装"
         print_menu_item "4" "Shadowsocks" " - 轻量级代理"
         print_divider
         print_menu_info "  ${YELLOW}高性能协议${NC}" ""
-        print_menu_item "5" "Hysteria2" " - 基于 QUIC 高性能（推荐）"
-        print_menu_item "6" "TUIC" " - QUIC 协议代理"
+        print_menu_item "5" "Hysteria2" " QUIC推荐"
+        print_menu_item "6" "TUIC" " QUIC代理"
         print_divider
         print_menu_info "  ${YELLOW}抗审查/本地代理${NC}" ""
-        print_menu_item "7" "Naive" " - 强抗审查代理"
-        print_menu_item "8" "Mixed" " - HTTP + SOCKS5 混合"
+        print_menu_item "7" "Naive" " 抗审查"
+        print_menu_item "8" "Mixed" " HTTP/SOCKS5"
         print_menu_item "9" "HTTP" " - HTTP 代理"
         print_menu_item "10" "SOCKS" " - SOCKS5 代理"
-        print_menu_item "11" "AnyTLS" " - 流量填充混淆（sing-box 1.12.0+）"
-        print_menu_item "12" "Hysteria v1" " - QUIC 高性能经典版"
-        print_menu_item "13" "ShadowTLS v3" " - TLS 流量伪装"
+        print_menu_item "11" "AnyTLS" " 填充混淆1.12+"
+        print_menu_item "12" "Hysteria v1" " QUIC经典版"
+        print_menu_item "13" "ShadowTLS v3" " TLS伪装"
         print_section_end
 
         print_nav_options "true" "true"
