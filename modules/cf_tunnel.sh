@@ -225,7 +225,7 @@ uninstall_cloudflared() {
     sleep 1
 
     # 仍有其他隧道在使用时，保留程序和配置
-    if pgrep -x cloudflared >/dev/null || [[ -f /etc/systemd/system/cloudflared.service ]]; then
+    if pgrep -x cloudflared >/dev/null || [[ -f /etc/systemd/system/cloudflared.service || -f /etc/systemd/system/cfnode-tunnel.service ]]; then
         print_warning "检测到其他 cloudflared 隧道，保留程序和 ${CLOUDFLARED_CONFIG_DIR}"
         return 0
     fi
@@ -3310,8 +3310,9 @@ menu_cf_tunnel() {
         echo ""
 
         print_section_start
-        print_menu_item "1" "Argo 隧道管理"
-        print_menu_item "2" "WARP 隧道管理"
+        print_menu_item "1" "固定隧道节点" "推荐"
+        print_menu_item "2" "Argo 隧道管理"
+        print_menu_item "3" "WARP 隧道管理"
         print_section_end
 
         print_nav_options "false" "true"
@@ -3323,11 +3324,12 @@ menu_cf_tunnel() {
         [[ $ret -eq 98 ]] && return  # 返回主菜单
 
         case $choice in
-            1)
+            1) run_app cftun.sh ;;
+            2)
                 menu_argo_tunnel
                 [[ $? -eq 98 ]] && return  # 传播返回主菜单
                 ;;
-            2)
+            3)
                 menu_warp_tunnel
                 [[ $? -eq 98 ]] && return  # 传播返回主菜单
                 ;;
