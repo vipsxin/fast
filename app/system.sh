@@ -167,7 +167,7 @@ health_check(){
   ui_group "资源"
   df -h / | awk 'NR==2{print "   磁盘：已用 "$5"，剩余 "$4}'
   free -m | awk '/^Mem/{print "   内存：可用 "$7" MB / "$2" MB"} /^Swap/{print "   Swap："$2" MB"}'
-  ui_group "时间同步（协议握手依赖准确时间）"
+  ui_group "时间同步"
   if has timedatectl; then echo "   NTP 已同步：$(timedatectl show -p NTPSynchronized --value 2>/dev/null || echo 未知)"; fi
   ui_group "网络"
   if has curl; then
@@ -187,7 +187,7 @@ toolbox_menu(){
     ui_item 1 "创建/重建Swap" "1G 或 2G"
     ui_item 2 "查看系统环境"
     ui_item 3 "一键体检" "资源/网络/端口"
-    ui_group "第三方脚本（执行前会再次确认）"
+    ui_group "第三方脚本（需确认）"
     ui_item 4 "安装宝塔面板"
     ui_item 5 "安装 sing-box-yg" "可能冲突"
     ui_item 6 "安装CF Tunnel" "CFTUN 脚本"

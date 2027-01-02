@@ -629,7 +629,7 @@ caddy_uninstall(){
 main(){
   local state
   while true; do
-    clear || true; ui_title "Caddy 安装与管理（V${VERSION}）"
+    clear || true; ui_title "Caddy 安装与管理"
     state="未安装"; has caddy && state="$(systemctl is-active caddy 2>/dev/null || true)"
     # active 为深绿色，未安装或未运行为红色
     local color="$CR"

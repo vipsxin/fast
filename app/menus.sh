@@ -54,7 +54,7 @@ data_reset_menu() {
 singbox_hub() {
     local info version status
     while true; do
-        clear; ui_title "sing-box 安装管理（官方内核）"
+        clear; ui_title "sing-box 安装管理"
         info=$(get_singbox_status); version=${info%%|*}; status=${info#*|}
         echo -e " 版本：${CY}${version}${C0}   状态：${status}"
         ui_group "内核"
