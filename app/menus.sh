@@ -180,28 +180,28 @@ show_main_menu() {
     local info version status online="-" conns="-" n
     info=$(get_singbox_status); version=${info%%|*}; status=${info#*|}
     if refresh_connection_snapshot 2>/dev/null; then
-        n=$(get_realtime_online_users_count 2>/dev/null) && [[ "$n" =~ ^[0-9]+$ ]] && online="$n$(online_stats_window_suffix)"
+        n=$(get_realtime_online_users_count 2>/dev/null) && [[ "$n" =~ ^[0-9]+$ ]] && online="$n"
         n=$(get_realtime_connection_count 2>/dev/null) && [[ "$n" =~ ^[0-9]+$ ]] && conns="$n"
     fi
     clear
-    ui_title "Fast 一体化管理脚本  V${APP_VERSION}        快捷命令 fast"
-    echo -e " sing-box ${CY}${version}${C0}  ${status}   用户 ${CC}$(get_users_count)${C0}   节点 ${CC}$(get_nodes_count)${C0}"
-    echo -e " 在线用户 ${CG}${online}${C0}   活动连接 ${CG}${conns}${C0}"
+    ui_title "Fast 管理脚本  V${APP_VERSION}"
+    echo -e " sing-box ${CY}${version}${C0}  ${status}"
+    echo -e " 用户 ${CC}$(get_users_count)${C0}  节点 ${CC}$(get_nodes_count)${C0}  在线 ${CG}${online}${C0}  连接 ${CG}${conns}${C0}"
     ui_group "系统与安全"
     ui_item 1 "更新系统及依赖"
     ui_item 2 "防火墙安装管理"
-    ui_item 3 "Fail2ban 安装管理" "含 SSH 端口与登录方式"
+    ui_item 3 "Fail2ban 安装管理"
     ui_group "网站与代理"
-    ui_item 4 "Caddy 安装管理" "PHP / File Browser"
-    ui_item 5 "sing-box 安装管理" "官方内核"
-    ui_item 6 "用户与节点管理" "订阅、在线用户"
+    ui_item 4 "Caddy 安装管理"
+    ui_item 5 "sing-box 安装管理"
+    ui_item 6 "用户与节点管理"
     ui_item 7 "域名和证书管理"
     ui_group "网络与工具"
-    ui_item 8 "系统工具箱" "Swap、体检、第三方面板"
+    ui_item 8 "系统工具箱"
     ui_item 9 "BBR 加速管理"
     ui_item 10 "CF 隧道管理"
     ui_group "脚本"
-    ui_item 11 "脚本管理" "更新 / 卸载"
+    ui_item 11 "脚本管理"
     ui_item 12 "关于脚本"
     ui_item X "退出脚本"
     ui_rule
