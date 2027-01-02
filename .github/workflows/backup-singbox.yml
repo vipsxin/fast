@@ -40,4 +40,3 @@ jobs:
               --notes "来自 SagerNet/sing-box 的原版安装包（GPL-3.0-or-later），源码：https://github.com/SagerNet/sing-box"
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber *.tar.gz
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber SHA256SUMS VERSION
-
