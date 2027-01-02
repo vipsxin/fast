@@ -58,7 +58,7 @@ bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 1. 在主菜单 5 安装 sing-box。
 2. 在 Cloudflare 后台创建隧道，复制 Token。
 3. 进入 `10 → 1`，填写 Token、域名、端口和协议。
-4. 回到 Cloudflare 添加路由，将域名指向 `http://localhost:端口`，HTTP://127.0.0.1:对应singbox节点端口。
+4. 回到 Cloudflare 添加路由，将域名指向 `http://localhost:端口`，或`HTTP://127.0.0.1:对应singbox节点端口`。
 
 ## sing-box 内核与备用源
 
@@ -85,4 +85,4 @@ bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 
 ## 致谢
 
-主代码来源于 s-singbox。sing-box 备份安装包来自 SagerNet 官方发布，遵循其原许可证。
+主代码来源于 s-singbox。sing-box 备份安装包来自 SagerNet 官方发布，多方AI工具协作，遵循其原许可证。
