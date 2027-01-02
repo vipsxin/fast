@@ -18,8 +18,8 @@ firewall_hub() {
     while true; do
         clear; ui_title "防火墙安装管理"
         ui_ufw_status; echo
-        ui_item 1 "UFW 安装与规则管理" "安装、放行、启停"
-        ui_item 2 "节点端口与端口跳跃" "需要已配置节点"
+        ui_item 1 "UFW安装与规则" "安装/放行/启停"
+        ui_item 2 "节点端口/跳跃" "需先配节点"
         hub_choice
         case "$HUB_CHOICE" in
             1) run_app security.sh ufw ;;
@@ -59,7 +59,7 @@ singbox_hub() {
         echo -e " 版本：${CY}${version}${C0}   状态：${status}"
         ui_group "内核"
         ui_item 1 "安装 sing-box"
-        ui_item 2 "更新 / 切换版本"
+        ui_item 2 "更新/切换版本"
         ui_item 3 "回退上一版本"
         ui_item 4 "卸载 sing-box"
         ui_group "服务"
@@ -99,7 +99,7 @@ user_node_hub() {
         echo " 用户 $(get_users_count) 个   节点 $(get_nodes_count) 个"
         echo
         ui_item 1 "用户管理"
-        ui_item 2 "节点管理" "添加、删除、查看、修改"
+        ui_item 2 "节点管理" "增删查改"
         ui_item 3 "快速搭建节点"
         ui_item 4 "用户与节点绑定"
         ui_item 5 "订阅管理"
@@ -140,8 +140,8 @@ script_hub() {
     while true; do
         clear; ui_title "脚本管理"
         ui_item 1 "更新整个脚本"
-        ui_item 2 "卸载管理脚本" "保留 sing-box 与数据"
-        ui_item 3 "完全卸载" "脚本 + sing-box + 数据"
+        ui_item 2 "卸载管理脚本" "保留数据"
+        ui_item 3 "完全卸载" "含全部数据"
         hub_choice
         case "$HUB_CHOICE" in
             1) run_app manage.sh update; rc=$?

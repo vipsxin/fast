@@ -160,7 +160,7 @@ ufw_menu(){
     ui_item 2 "查看规则和监听端口"
     ui_item 3 "添加放行端口"
     ui_item 4 "删除规则"
-    ui_item 5 "启动 / 重载 UFW"
+    ui_item 5 "启动/重载 UFW"
     ui_item 6 "停用 UFW"
     ui_item 0 "返回"
     ui_rule
@@ -688,7 +688,7 @@ f2b_menu(){
     [[ -f "$PENDING_PORT" || -f "$PENDING_AUTH" ]] && warn "有尚未确认的设置"
     echo
     ui_item 1 "安装自定义 Fail2ban"
-    ui_item 2 "更改 SSH 端口" "第 1 步：开启新端口"
+    ui_item 2 "更改 SSH 端口" "第1步:开新端口"
     ui_item 3 "选择 SSH 密码或密钥登录"
     ui_item 4 "回滚上次设定"
     ui_item 5 "重新登录后确认" "第 2 步"

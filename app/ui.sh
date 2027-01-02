@@ -5,8 +5,8 @@ CR=$'\033[38;5;203m'; CG=$'\033[38;5;114m'; CY=$'\033[38;5;221m'; CC=$'\033[38;5
 CS=$'\033[38;5;245m'   # 右侧说明：灰色淡字
 [[ -n "${NO_COLOR:-}" ]] && { C0=''; CB=''; CD=''; CR=''; CG=''; CY=''; CC=''; CM=''; CS=''; }
 
-UI_RULE='──────────────────────────────────────'
-UI_EDGE='─────────────────────────────────────'
+UI_RULE='────────────────────────────────'
+UI_EDGE='───────────────────────────────'
 
 ui_rule(){ printf '%s%s%s\n' "$CD" "$UI_RULE" "$C0"; }
 ui_title(){
@@ -16,7 +16,7 @@ ui_title(){
 }
 ui_group(){ printf '\n %s▌%s %s%s%s\n' "$CM" "$C0" "$CB" "$1" "$C0"; }
 # 菜单项：编号左对齐，说明统一对齐到同一列（中文按 2 个字符宽计算）
-UI_COL=24
+UI_COL=16
 ui_width(){
   local s="$1" e=$'\033' chars bytes
   s=${s//\\033/$e}
@@ -30,7 +30,7 @@ ui_item(){
   local desc="${3:-}" pad=0
   desc="${desc#"${desc%%[![:space:]]*}"}"
   if [[ -n "$desc" ]]; then
-    ui_width "$2"; pad=$(( UI_COL - UI_W )); (( pad < 2 )) && pad=2
+    ui_width "$2"; pad=$(( UI_COL - UI_W )); (( pad < 1 )) && pad=1
   fi
   printf '  %s%-2s%s %b%*s%s%b%s\n' "$CG" "$1" "$C0" "$2" "$pad" '' "$CS" "$desc" "$C0"
 }

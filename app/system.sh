@@ -184,13 +184,13 @@ toolbox_menu(){
   while true; do
     clear; ui_title "系统工具箱"
     ui_group "本机"
-    ui_item 1 "创建 / 重建 Swap" "1G 或 2G"
+    ui_item 1 "创建/重建Swap" "1G 或 2G"
     ui_item 2 "查看系统环境"
-    ui_item 3 "一键体检" "服务、资源、网络、端口"
+    ui_item 3 "一键体检" "资源/网络/端口"
     ui_group "第三方脚本（执行前会再次确认）"
     ui_item 4 "安装宝塔面板"
-    ui_item 5 "安装 sing-box-yg" "可能与本脚本冲突"
-    ui_item 6 "安装 Cloudflare Tunnel" "CFTUN 脚本"
+    ui_item 5 "安装 sing-box-yg" "可能冲突"
+    ui_item 6 "安装CF Tunnel" "CFTUN 脚本"
     echo; ui_item 0 "返回"
     ui_rule
     ask " 请选择： " || return

@@ -546,7 +546,7 @@ filebrowser_menu(){
   while true; do
     clear || true
     ui_title "File Browser 管理中心"
-    ui_item 1 "查看运行状态/版本/配置/密码存档"
+    ui_item 1 "查看状态/版本/配置/密码"
     ui_item 2 "查看最近 80 条日志"
     ui_item 3 "重启 File Browser"
     ui_item 4 "检查本机 HTTP 接口"
@@ -631,15 +631,18 @@ main(){
   while true; do
     clear || true; ui_title "Caddy 安装与管理（V${VERSION}）"
     state="未安装"; has caddy && state="$(systemctl is-active caddy 2>/dev/null || true)"
-    echo " Caddy：$state   ｜ 系统：${PRETTY_NAME:-$ID}"
+    # active 为深绿色，未安装或未运行为红色
+    local color="$CR"
+    [[ "$state" == active ]] && color="${C0:+$'\033[38;5;34m'}"
+    printf ' Caddy：%s%s%s\n 系统：%s%s%s\n' "$color" "${state:-未启用}" "$C0" "$CR" "${PRETTY_NAME:-$ID}" "$C0"
     ui_group "安装"
-    ui_item 1 "安装 Caddy + PHP" "网站域名"
+    ui_item 1 "安装 Caddy+PHP" "网站域名"
     ui_item 2 "安装 File Browser" "独立域名"
     ui_group "管理"
     ui_item 3 "Caddy 管理中心"
     ui_item 4 "File Browser 管理中心"
     ui_item 5 "一键检查"
-    ui_item 6 "更新 Caddy / PHP / File Browser"
+    ui_item 6 "更新Caddy/PHP/FileBrowser"
     ui_item 7 "卸载"
     echo; ui_item 0 "返回"
     ui_rule
