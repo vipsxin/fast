@@ -160,7 +160,7 @@ script_hub() {
 show_about() {
     clear; ui_title "关于脚本"
     cat <<TXT
- s-singbox 一体化管理脚本  V${APP_VERSION}
+ Fast 一体化管理脚本  V${APP_VERSION}
  快捷命令：fast（兼容 s-sb / singbox-manager）
 
  系统：更新依赖、UFW、Fail2ban 与 SSH 安全、系统工具箱
@@ -170,7 +170,7 @@ show_about() {
 
  说明：官方内核不含 v2ray_api，不支持按用户流量统计与流量配额；
        到期限制仍然有效，在线用户按最近日志估算。
- 项目地址：https://github.com/vipsxin/s-singbox
+ 项目地址：https://github.com/vipsxin/fast
 TXT
     ui_rule
     wait_for_input
@@ -184,7 +184,7 @@ show_main_menu() {
         n=$(get_realtime_connection_count 2>/dev/null) && [[ "$n" =~ ^[0-9]+$ ]] && conns="$n"
     fi
     clear
-    ui_title "s-singbox 一体化管理脚本  V${APP_VERSION}        快捷命令 fast"
+    ui_title "Fast 一体化管理脚本  V${APP_VERSION}        快捷命令 fast"
     echo -e " sing-box ${CY}${version}${C0}  ${status}   用户 ${CC}$(get_users_count)${C0}   节点 ${CC}$(get_nodes_count)${C0}"
     echo -e " 在线用户 ${CG}${online}${C0}   活动连接 ${CG}${conns}${C0}"
     ui_group "系统与安全"
