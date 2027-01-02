@@ -227,7 +227,7 @@ install_caddy_php(){
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${domain}</title>
-<body style="font:16px system-ui;max-width:760px;margin:12vh auto;padding:24px;line-height:1.7">
+<body style="font:17px/1.7 Inter,-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;text-align:left;max-width:760px;margin:12vh auto;padding:24px">
 <h1>网站部署成功</h1><p>域名：${domain}</p><p>Caddy + PHP-FPM 已安装。</p>
 <p>这是默认测试首页，可以替换为你自己的网站程序。</p>
 </body></html>
