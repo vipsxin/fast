@@ -123,6 +123,7 @@ create_swap(){
 }
 run_remote(){
   local url="$1" label="${2:-远程脚本}" dir rc
+  shift; (( $# )) && shift
   need_cmd curl || return 1
   dir=$(mktemp -d) || return 1
   if ! curl -fL --retry 3 --connect-timeout 15 "$url" -o "$dir/setup.sh"; then
@@ -133,7 +134,7 @@ run_remote(){
   fi
   info "$label 已下载并通过语法检查。注意：语法检查不等于安全审计。"
   if ! confirm "确认以 root 权限执行 $label？"; then rm -rf "$dir"; return 0; fi
-  (cd "$dir" && bash setup.sh)
+  (cd "$dir" && bash setup.sh "$@")
   rc=$?
   rm -rf "$dir"
   return "$rc"
@@ -174,6 +175,45 @@ health_check(){
   ss -tulnpH 2>/dev/null | awk '$5 ~ /:(80|443)$/ {print "   "$1" "$5" "$7}' || true
 }
 
+ECS_URL="https://raw.githubusercontent.com/oneclickvirt/ecs/master/goecs.sh"
+DD_URL="https://raw.githubusercontent.com/leitbogioro/Tools/master/Linux_reinstall/InstallNET.sh"
+REALM_URL="https://raw.githubusercontent.com/wcwq98/realm/main/realm.sh"
+GOST_URL="https://raw.githubusercontent.com/go-gost/gost/raw/master/install.sh"
+
+run_ecs(){
+  if ! has goecs; then
+    run_remote "$ECS_URL" "融合怪安装脚本" install || return 1
+  fi
+  has goecs || return 0
+  info "测速会消耗流量；内存 1G 以下请不要选 Geekbench"
+  goecs
+}
+run_dd(){
+  local ver pw port
+  warn "重装会清空整块硬盘，所有数据和节点都会丢失"
+  warn "仅适用于 KVM 等独立虚拟化，LXC/OpenVZ 不支持；请先确认有 VNC 救援"
+  ui_item 1 "Debian 12"; ui_item 2 "Debian 13"; ui_item 0 "返回"
+  ask " 请选择： " || return 0
+  case "$REPLY" in 1) ver=12;; 2) ver=13;; *) return 0;; esac
+  read -r -s -p " 新 root 密码(至少8位)： " pw || return 0; echo
+  [[ ${#pw} -ge 8 && "$pw" != *[[:space:]]* ]] || { err "密码至少 8 位且不能含空格"; return 1; }
+  ask " SSH 端口 [22]： " || return 0; port="${REPLY:-22}"
+  [[ "$port" =~ ^[0-9]{1,5}$ ]] && (( 10#$port >= 1 && 10#$port <= 65535 )) || { err "端口无效"; return 1; }
+  ask " 输入大写 YES 确认清盘重装： " || return 0
+  [[ "$REPLY" == YES ]] || { info "已取消"; return 0; }
+  run_remote "$DD_URL" "系统重装脚本" -debian "$ver" -pwd "$pw" -port "$port"
+}
+forward_menu(){
+  ui_item 1 "Realm" "推荐"
+  ui_item 2 "Gost v3"
+  ui_item 0 "返回"
+  ask " 请选择： " || return 0
+  case "$REPLY" in
+    1) run_remote "$REALM_URL" "Realm 转发脚本";;
+    2) warn "Gost v2 已停止跟进，脚本从第三方网盘下载程序且不校验证书"
+       run_remote "$GOST_URL" "Gost 转发脚本";;
+  esac
+}
 toolbox_menu(){
   while true; do
     clear; ui_title "系统工具箱"
@@ -184,12 +224,15 @@ toolbox_menu(){
     ui_group "第三方脚本（需确认）"
     ui_item 4 "安装宝塔面板"
     ui_item 5 "安装 sing-box-yg" "可能冲突"
+    ui_item 6 "融合怪测评" "性能/网络"
+    ui_item 7 "一键重装系统" "清空数据"
+    ui_item 8 "端口转发" "Realm/Gost"
     echo; ui_item 0 "返回"
     ui_rule
     ask " 请选择： " || return
     case "$REPLY" in
       1) create_swap;; 2) show_env;; 3) health_check;;
-      4) install_bt;; 5) install_sb_yg;; 0) return;;
+      4) install_bt;; 5) install_sb_yg;; 6) run_ecs;; 7) run_dd;; 8) forward_menu;; 0) return;;
       *) err "无效选项";;
     esac
     pause
