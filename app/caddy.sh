@@ -626,15 +626,34 @@ caddy_uninstall(){
   fi
 }
 
+# 状态行：active 深绿色，其余为红色
+status_line(){
+  local color="$CR"
+  [[ "$2" == active ]] && color="${C0:+$'\033[38;5;34m'}"
+  printf ' %s：%s%s%s%s\n' "$1" "$color" "$2" "$C0" "${3:+  $3}"
+}
+show_status(){
+  local state unit ver=""
+  state="未安装"; has caddy && state="$(systemctl is-active caddy 2>/dev/null || true)"
+  status_line Caddy "${state:-未启用}"
+  unit="$(systemctl list-unit-files 'php*-fpm.service' --no-legend 2>/dev/null | awk '$1 ~ /^php[0-9.]+-fpm.service$/ {print $1}' | sort -V | tail -1)"
+  state="未安装"
+  if [[ -n "$unit" ]]; then
+    state="$(systemctl is-active "$unit" 2>/dev/null || true)"
+    ver="${unit#php}"; ver="${ver%-fpm.service}"
+    has php && ver="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION.".".PHP_RELEASE_VERSION;' 2>/dev/null || echo "$ver")"
+  fi
+  status_line PHP "${state:-未启用}" "$ver"
+  state="未安装"; [[ -x "$FB_BIN" ]] && state="$(systemctl is-active "$FB_APP" 2>/dev/null || true)"
+  status_line Filebrowser "${state:-未启用}"
+  printf ' 系统：%s%s%s\n' "$CR" "${PRETTY_NAME:-$ID}" "$C0"
+}
+
 main(){
   local state
   while true; do
     clear || true; ui_title "Caddy 安装与管理"
-    state="未安装"; has caddy && state="$(systemctl is-active caddy 2>/dev/null || true)"
-    # active 为深绿色，未安装或未运行为红色
-    local color="$CR"
-    [[ "$state" == active ]] && color="${C0:+$'\033[38;5;34m'}"
-    printf ' Caddy：%s%s%s\n 系统：%s%s%s\n' "$color" "${state:-未启用}" "$C0" "$CR" "${PRETTY_NAME:-$ID}" "$C0"
+    show_status
     ui_group "安装"
     ui_item 1 "安装 Caddy+PHP" "网站域名"
     ui_item 2 "安装 File Browser" "独立域名"
