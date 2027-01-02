@@ -1,4 +1,4 @@
-# s-singbox 一体化管理脚本 V2.0
+# Fast 一体化管理脚本
 
 系统安全、Caddy 网站与官方 sing-box 的一体化管理脚本。
 
@@ -41,3 +41,4 @@ bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 - 在线用户按最近几分钟的运行日志估算。
 - Caddy 功能支持 Debian 12/13、Ubuntu 22.04/24.04。
 - 整个脚本需要 systemd，不支持 Alpine。
+主代码来源于s-singbox
