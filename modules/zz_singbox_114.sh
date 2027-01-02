@@ -705,12 +705,48 @@ resolve_official_arch() {
     esac
 }
 
+# 官方源失败时安装本仓库的备份版本（只用于“最新稳定版”或与备份相同的指定版本）
+install_backup_singbox() {
+    local requested=$1 start=$2 arch=${3:-} version asset expected work current member
+    local base="${SINGBOX_BACKUP_BASE:-https://github.com/vipsxin/fast/releases/download/singbox-backup}"
+    [[ "$requested" != beta ]] || return 1
+    [[ -n "$arch" ]] || arch=$(resolve_official_arch) || return 1
+    print_warning "官方源获取失败，尝试仓库备份"
+    version=$(curl -fsSL --retry 3 --connect-timeout 15 "$base/VERSION" | tr -d '[:space:]')
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { print_error "无法读取备份版本号"; return 1; }
+    [[ "$requested" == latest || "$requested" == "$version" ]] || { print_error "备份只有 v${version}"; return 1; }
+    current=$("$(get_singbox_bin)" version 2>/dev/null | awk 'NR==1{print $3}')
+    if [[ "$current" =~ ^[0-9] && "$current" != "$version" && "$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)" == "$current" ]]; then
+        print_error "当前 v${current} 比备份 v${version} 新，不做降级"
+        return 1
+    fi
+    asset="sing-box-${version}-linux-${arch}.tar.gz"
+    mkdir -p "$SINGBOX_BUILD_DIR" || return 1
+    work=$(mktemp -d "${SINGBOX_BUILD_DIR}/backup.XXXXXX") || return 1
+    print_info "从仓库备份下载 sing-box v${version} (${arch})"
+    curl -fL --retry 3 --connect-timeout 15 "$base/$asset" -o "$work/$asset" \
+        && curl -fsSL --retry 3 --connect-timeout 15 "$base/SHA256SUMS" -o "$work/SHA256SUMS" \
+        || { rm -rf "$work"; print_error "备份下载失败"; return 1; }
+    expected=$(awk -v n="$asset" '$2 == n {print $1}' "$work/SHA256SUMS")
+    [[ "$expected" =~ ^[a-fA-F0-9]{64}$ ]] && printf '%s  %s\n' "$expected" "$work/$asset" | sha256sum -c - \
+        || { rm -rf "$work"; print_error "备份 SHA256 校验失败"; return 1; }
+    member="sing-box-${version}-linux-${arch}/sing-box"
+    tar -xOzf "$work/$asset" "$member" > "$work/sing-box" && chmod 0755 "$work/sing-box" \
+        && validate_official_kernel_candidate "$work/sing-box" "$version" \
+        || { rm -rf "$work"; print_error "备份内核无法使用"; return 1; }
+    install_kernel_candidate_transaction "$work/sing-box" "$version" "backup-release" "$start" "0" false
+    local status=$?
+    rm -rf "$work"
+    return "$status"
+}
+
 download_and_install_official_singbox() {
     local requested=${1:-latest} start_after_install=${2:-true}
     local release version arch asset asset_url digest expected work archive member candidate
     release=$(resolve_official_release "$requested") || {
         print_error "无法从 SagerNet/sing-box 获取官方稳定版 Release"
-        return 1
+        install_backup_singbox "$requested" "$start_after_install"
+        return
     }
     version=$(jq -r '.tag_name' <<< "$release" | sed 's/^v//')
     arch=$(resolve_official_arch) || {
@@ -734,7 +770,8 @@ download_and_install_official_singbox() {
     if ! curl -fL --retry 3 --connect-timeout 15 "$asset_url" -o "$archive"; then
         rm -rf "$work"
         print_error "官方内核下载失败"
-        return 1
+        install_backup_singbox "$requested" "$start_after_install" "$arch"
+        return
     fi
     if ! printf '%s  %s\n' "$expected" "$archive" | sha256sum -c -; then
         rm -rf "$work"
