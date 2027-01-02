@@ -22,18 +22,18 @@ bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 
 | 编号 | 功能 | 说明 |
 |---|---|---|
-| 1 | 更新系统及依赖 | |
+| 1 | 更新系统及依赖 | 新系统首次可更新|
 | 2 | 防火墙安装管理 | UFW、节点端口、端口跳跃 |
 | 3 | Fail2ban 安装管理 | SSH 端口、登录方式、回滚 |
 | 4 | Caddy 安装管理 | PHP、File Browser、检查、更新、卸载 |
 | 5 | sing-box 安装管理 | 官方内核、版本切换、出站规则 |
 | 6 | 用户与节点管理 | 订阅、绑定、在线用户 |
 | 7 | 域名和证书管理 | 可查看 Caddy、宝塔证书（只读） |
-| 8 | 系统工具箱 | 见下文 |
-| 9 | BBR 加速管理 | |
+| 8 | 系统工具箱 | 见下文常见功能 |
+| 9 | BBR 加速管理 |Google 原版BBR |
 | 10 | CF 隧道管理 | 固定隧道节点、Argo、WARP |
 | 11 | 脚本管理 | 更新、卸载 |
-| 12 | 关于脚本 | |
+| 12 | 关于脚本 | 采用Claude、GPT、Gemini协作|
 | X | 退出 | |
 
 ## 系统工具箱
@@ -58,7 +58,7 @@ bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 1. 在主菜单 5 安装 sing-box。
 2. 在 Cloudflare 后台创建隧道，复制 Token。
 3. 进入 `10 → 1`，填写 Token、域名、端口和协议。
-4. 回到 Cloudflare 添加路由，将域名指向 `http://localhost:端口`。
+4. 回到 Cloudflare 添加路由，将域名指向 `http://localhost:端口`，HTTP://127.0.0.1:对应singbox节点端口。
 
 ## sing-box 内核与备用源
 
