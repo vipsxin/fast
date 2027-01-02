@@ -49,7 +49,7 @@ bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 | 融合怪测评 | [oneclickvirt/ecs](https://github.com/oneclickvirt/ecs) |
 | 一键重装 Debian 12/13 | [leitbogioro/Tools](https://github.com/leitbogioro/Tools) |
 | Realm 端口转发 | [wcwq98/realm](https://github.com/wcwq98/realm) |
-| Gost v2 端口转发（旧版） | [KANIKIG/Multi-EasyGost](https://github.com/KANIKIG/Multi-EasyGost) |
+| Gost v3 端口转发 | [Go-gost/Gost](https://github.com/go-gost/Gost) |
 
 > **警告：** 一键重装会清空整块硬盘。仅用于独立虚拟化（如 KVM），执行前请备份并确认有 VNC 控制台。
 
