@@ -5,7 +5,7 @@
 ## 安装（root）
 
 ```bash
-bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/s-singbox/main/install.sh)
+bash <(wget -qO- https://raw.githubusercontent.com/vipsxin/fast/main/install.sh)
 ```
 
 安装后输入 `fast` 打开菜单。
