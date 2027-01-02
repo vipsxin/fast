@@ -1,1 +1,43 @@
+name: 备份 sing-box
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "要备份的版本号（不带 v）"
+        required: true
+        default: "1.14.13"
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VER: ${{ inputs.version }}
+      TAG: singbox-backup
+    steps:
+      - name: 下载官方安装包并校验
+        run: |
+          [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "版本号格式错误"; exit 1; }
+          info=$(gh api "repos/SagerNet/sing-box/releases/tags/v$VER")
+          for arch in amd64 arm64; do
+            f="sing-box-$VER-linux-$arch.tar.gz"
+            gh release download "v$VER" -R SagerNet/sing-box -p "$f"
+            d=$(jq -r --arg n "$f" '.assets[] | select(.name == $n) | .digest' <<< "$info")
+            echo "${d#sha256:}  $f" >> SHA256SUMS
+          done
+          sha256sum -c SHA256SUMS
+          echo "$VER" > VERSION
+
+      - name: 上传到本仓库 Release
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --latest=false \
+              --title "sing-box 备份" \
+              --notes "来自 SagerNet/sing-box 的原版安装包（GPL-3.0-or-later），源码：https://github.com/SagerNet/sing-box"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber *.tar.gz
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber SHA256SUMS VERSION
 
